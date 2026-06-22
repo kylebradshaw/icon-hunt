@@ -1,0 +1,20 @@
+<div class="frame">
+  <header class="masthead">
+    <h1 class="wordmark">SPO<span>TT</span>ED<span class="bang">!</span></h1>
+    <div class="tag">road-trip icon hunt</div>
+  </header>
+
+  <app-hud />
+  <app-targets />
+  <app-board />
+
+  <div class="controls">
+    <p class="hint">
+      Tap the icons that match the cards up top. Every match you find adds more time!
+    </p>
+    <button class="act ghost" data-testid="new-game" (click)="store.showMenu()">New game</button>
+  </div>
+</div>
+
+<app-overlay />
+<app-float-layer />

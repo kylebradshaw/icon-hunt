@@ -4,39 +4,102 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-A single self-contained file, `icon-hunt.html`, implementing a browser game called **SPOTTED** — a "find the matching icon in a grid" hunt, themed as a kid-friendly road-trip game. HTML, CSS, and JavaScript all live inline in that one file. There is no build step, no dependencies, no package manager, and no git repository. There are render tests under `tests/` (Node + headless Chrome, no dependencies) — see Testing below.
+**SPOTTED** — a kid-friendly road-trip "find the matching icon in a grid" game, built as an
+**Angular 21** application (standalone components, signals, zoneless change detection). It was
+originally a single self-contained `icon-hunt.html`; that file is now archived at
+`legacy/icon-hunt.html` as the canonical source of the icon path data, and the live app lives under
+`src/`.
 
 ## Running
 
-Open `icon-hunt.html` directly in a browser (e.g. `open icon-hunt.html` on macOS). Edit the file and reload. There is nothing to install or compile.
+```bash
+npm install
+npm start            # ng serve → http://localhost:4200
+npm run build        # production build → dist/
+```
+
+There is a real build now (Angular CLI / Vite). Edit files under `src/` and the dev server reloads.
 
 ## Architecture
 
-Everything is in `icon-hunt.html`: `<style>` for the visual theme (kid-friendly Claymorphism — bright candy palette, chunky rounded panels, soft shadows; CSS variables in `:root`; honours `prefers-reduced-motion` since reading a screen in a moving car can cause nausea), markup for the masthead/HUD/board/overlay, and a single `<script>` with all game logic.
+The defining choice: **all game rules are framework-agnostic TypeScript** in `src/app/core/` (no
+Angular, no DOM), so they are unit-testable directly under Vitest with a seeded RNG. A thin
+signal-based store projects that state into the UI, and small standalone components render it.
 
-**Icon rendering is color-templated.** `ICONS` maps a name to an SVG path string in which the color slot is written as the quoted attribute value `"C"` (i.e. `fill="C"` / `stroke="C"`). `iconSVG(name, color, rot)` does `.replace(/="C"/g, '="'+color+'"')` to produce a real SVG. This is the core trick. The substitution is deliberately scoped to the quoted attribute value (not any bare `C`) because uppercase `C` is also the SVG path command for a cubic Bézier curve — replacing every `C` would corrupt path data and make those icons render blank. So write color slots as `fill="C"`/`stroke="C"`, and use of `C` curves in path data is safe. **Second SVG trap:** a malformed arc (`a`/`A`) whose radius can't span its endpoints, or whose flags are mis-packed, can render *zero fill area* — the icon shows up blank even though its path "parses." This is exactly how `moon` once broke. Verify new arc-based icons visually and run the render tests.
+- `src/app/core/`
+  - `icons.ts` — `ICONS` map + `NAMES`. **Icon rendering is colour-templated:** the colour slot is
+    the quoted attribute value `"C"` (`fill="C"` / `stroke="C"`).
+  - `icon-svg.ts` — `iconSVG(name, color, rot)` does `.replace(/="C"/g, '="'+color+'"')`. The
+    substitution is deliberately scoped to `="C"` (not any bare `C`) because uppercase `C` is also
+    the SVG cubic-Bézier path command — replacing every `C` would corrupt path data and paint blank.
+    **Second trap:** a malformed arc (`a`/`A`) whose radius can't span its endpoints can render
+    *zero fill area* — blank even though the path "parses" (this is how `moon` once broke). Verify
+    new arc-based icons visually and run the render tests.
+  - `colors.ts` — `COLORS` (`n` = display name, `v` = hex). `modes.ts` — `MODES` (easy/go/wild) +
+    `WORDS`.
+  - `rng.ts` — injectable `Rng` (defaults to `Math.random`); `rand`/`ri` take an `Rng` so tests are
+    deterministic (`mulberry32` seeded PRNG provided for tests).
+  - `board.ts` — `newTarget`, `buildBoard` (pure: returns the cell pool), `pickReplacement`.
+  - `engine.ts` — pure `resolveTap` (HIT/MISS resolution, scoring, queue advance) and `checkWin`.
+- `src/app/game.store.ts` — `@Injectable` **signal store**. Holds a private mutable `GameState` that
+  the pure engine operates on, and mirrors it into signals (`cells`, `targets`, `score`, `combo`,
+  `time`, …) plus `computed` HUD values. **Gotcha:** computeds must derive from *signals*
+  (`modeName()`, `time()`), never from the plain `state` field, or they won't recompute reactively.
+- `src/app/components/` — standalone OnPush components: `masthead` (inline in `app.html`), `hud`,
+  `targets`, `board`, `icon`, `overlay` (menu + end card), `float-layer`. `IconComponent` renders
+  the templated SVG via `DomSanitizer.bypassSecurityTrustHtml` (safe: content is from the fixed
+  `ICONS` map with a controlled colour/rotation) so the `transform:rotate` style survives.
+- `src/styles.css` — the ported Claymorphism theme (bright candy palette, chunky rounded panels,
+  `:root` variables). Honours `prefers-reduced-motion` since reading a screen in a moving car can
+  cause nausea. Icons are sized by targeting `app-icon` per context.
 
-**A target's identity is `name + color.n`** (the `key` field). The same shape in a different color is a different target, and matching is exact on this key. Cells carry their winning key in `c.target` (and `dataset.target`); a tap is a HIT only if some active target's `key` equals the cell's `target`.
+### Game rules (unchanged from the original)
 
-**Board generation** (`buildBoard`): builds a `pool` of cells = the required target cells plus decoys/fillers, then shuffles. Decoys (`cfg.decoyTilt` probability) are deliberate near-misses — wrong color/right shape, right color/wrong shape, or a randomly rotated icon. **Rotation is purely visual noise and never affects matching.**
-
-**The queue mechanic** is the non-obvious part. Targets aren't a fixed list. When a target is fully found, `pickReplacement` scans the board for an un-found icon group (`name+color`) with ≥2 remaining cells, promotes it into a new target, and marks those cells' `target` keys live. If no group qualifies, the completed target is dropped from the queue. The game ends (win) when the queue empties / all targeted cells are done; this is what `checkWin` guards.
-
-**State** lives in one global `state` object created by `start(modeName)`. `MODES` (easy/go/wild) configure grid size, clock, target count, time add/subtract range (`addRange`), `decoyTilt`, and a kid-facing `label`. Easy is a no-clock mode (`cfg.zen`) so a carsick kid can stop any time — it disables the clock and time penalties, so guard any time logic with `if(!state.cfg.zen)`. `tick()` runs on a 100ms interval; the same interval also samples `bestCombo`.
-
-**Scoring/feedback:** points are `10 * combo`; a HIT increments combo and adds time, a MISS resets combo to 0 and subtracts 2s (kept gentle for kids). `floatText` spawns a rising celebratory word + `+pts` on a hit, or a soft `oops!` on a miss, at the tapped cell.
+- **A target's identity is `name + color.n`** (the `key` field). The same shape in a different colour
+  is a different target; matching is exact on `key`. Board cells carry their winning key in
+  `cell.target` (and the DOM `data-target` attribute, used by e2e); a tap is a HIT only if some active
+  target's `key` equals the cell's `target`. **Rotation is purely visual noise and never matches.**
+- **Board generation** (`buildBoard`): the required target cells plus decoys/fillers (`cfg.decoyTilt`
+  probability — wrong colour/right shape, right colour/wrong shape, or rotated), then shuffled.
+- **The queue mechanic** (`pickReplacement`): targets aren't a fixed list. When a target is fully
+  found, scan the board for an un-found icon group (`name+color.n`) with ≥2 remaining cells, promote
+  it into a new target, and mark those cells live. If none qualifies, drop the target. Win when the
+  queue empties / all targeted cells are done (`checkWin`).
+- **Modes**: easy/go/wild configure grid, clock, target count, `addRange`, `decoyTilt`. **Easy is
+  `zen`** (no clock) so a carsick kid can stop any time — guard all time logic with `if (!cfg.zen)`.
+- **Scoring/feedback**: points are `10 * combo`; a HIT bumps combo and adds time, a MISS resets combo
+  and subtracts 2s (gentle for kids). The store spawns a rising word + `+pts` float on a hit, `oops!`
+  on a miss.
 
 ## Conventions
 
-- Keep it a single file with everything inline — that's the whole point of the project.
-- To add an icon, add an entry to `ICONS` using `C` for every color slot. To add a color, add to `COLORS` (`n` = display name, `v` = hex). New icons/colors are automatically eligible as targets and decoys.
-- After changing any icon or color, run the render tests (below) — blank-tile bugs are easy to introduce and hard to spot by eye.
+- Keep game logic in `src/app/core/` framework-agnostic and pure so it stays unit-testable; the
+  Angular store/components should be a thin reactive shell over it.
+- To add an icon, add an entry to `ICONS` using `"C"` for every colour slot. To add a colour, add to
+  `COLORS`. New icons/colours are automatically eligible as targets and decoys.
+- After changing any icon or colour, run the render tests — blank-tile bugs are easy to introduce and
+  hard to spot by eye.
 
 ## Testing
 
-`tests/` holds two dependency-free render tests (Node built-ins + headless Chrome) that catch the project's recurring bug: an icon that looks fine in source but paints a blank tile. They extract the real code from `icon-hunt.html` rather than duplicating it, so the single-file rule is preserved.
+Two runners. **Vitest** owns unit + render; **Playwright** owns e2e.
 
-- `node tests/render-icons.mjs` — unit: every icon × every color paints something.
-- `node tests/render-board.mjs` — integration: boots the real game and scans every live board cell across all modes.
+```bash
+npm test             # Vitest: both projects (unit + render)
+npm run test:unit    # Node logic specs only
+npm run test:render  # real-browser pixel specs only
+npm run e2e          # Playwright e2e (boots the dev server on :4321)
+```
 
-Detection is **pixel-based** (rasterise, count painted pixels), not `getBBox` — a geometry check reports bounds even for a path that fills nothing, which is how the blank `moon` slipped through. See `tests/README.md`.
+- **unit** project (`*.unit.spec.ts`, Node env): deterministic logic via a seeded RNG — board
+  invariants, matching, scoring, the queue mechanic, `checkWin`, and the `="C"` substitution trap.
+- **render** project (`*.render.spec.ts`, Vitest **browser mode**, Playwright/Chromium provider):
+  rasterise every icon × colour and every live board cell to a canvas and count painted pixels.
+  Detection is **pixel-based**, not `getBBox` — a geometry check reports bounds even for a path that
+  fills nothing, which is how the blank `moon` slipped through. To prove it still works, temporarily
+  break an icon's arc and watch `npm run test:render` fail.
+- **e2e** (`e2e/game.spec.ts`): menu → HIT → MISS → WIN → New game against the real app. Uses
+  `data-testid`/`data-target`/`data-key` hooks; the dev server runs on a dedicated port (4321) to
+  avoid colliding with other local servers on 4200.
+
+First-time Playwright/browser-mode setup: `npx playwright install chromium`.
