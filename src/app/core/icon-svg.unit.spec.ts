@@ -4,10 +4,9 @@ import { ICONS, NAMES } from './icons';
 
 describe('iconSVG colour substitution (the ="C" trap)', () => {
   it('replaces every ="C" colour slot with the colour value', () => {
-    const svg = iconSVG('umbrella', '#abcdef'); // umbrella uses both fill="C" and stroke="C"
+    const svg = iconSVG('umbrella', '#abcdef');
     expect(svg).not.toContain('="C"');
     expect(svg).toContain('fill="#abcdef"');
-    expect(svg).toContain('stroke="#abcdef"');
   });
 
   it('does NOT corrupt cubic-Bézier C commands in path data', () => {

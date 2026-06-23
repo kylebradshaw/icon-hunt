@@ -27,14 +27,26 @@ Angular, no DOM), so they are unit-testable directly under Vitest with a seeded 
 signal-based store projects that state into the UI, and small standalone components render it.
 
 - `src/app/core/`
-  - `icons.ts` — `ICONS` map + `NAMES`. **Icon rendering is colour-templated:** the colour slot is
-    the quoted attribute value `"C"` (`fill="C"` / `stroke="C"`).
-  - `icon-svg.ts` — `iconSVG(name, color, rot)` does `.replace(/="C"/g, '="'+color+'"')`. The
-    substitution is deliberately scoped to `="C"` (not any bare `C`) because uppercase `C` is also
-    the SVG cubic-Bézier path command — replacing every `C` would corrupt path data and paint blank.
-    **Second trap:** a malformed arc (`a`/`A`) whose radius can't span its endpoints can render
-    *zero fill area* — blank even though the path "parses" (this is how `moon` once broke). Verify
-    new arc-based icons visually and run the render tests.
+  - `icons.ts` — `ICONS` map + `NAMES` + `TWEAKS` + `LABELS`. The ~36-icon set is sourced from the
+    **Phosphor** set ("fill" weight only, MIT; `@phosphor-icons/core` is a devDependency that
+    supplies the raw SVGs) and curated for a kids' theme (nature/animals/weather/space/treats/toys —
+    no office/work glyphs). Each entry is the glyph's `<path>` on a `0 0 256 256` viewBox with
+    `fill="currentColor"` swapped for the colour slot. **Icon rendering is colour-templated:** the
+    colour slot is the quoted attribute value `"C"` (`fill="C"`). A few game keys map to the nearest
+    glyph: `bolt`→lightning, `gem`→diamond, `tree`→tree-evergreen, `paw`→paw-print,
+    `plane`→paper-plane-tilt. `TWEAKS[name]` is each icon's fixed "house style" transform
+    (flip/skew/tilt, centred on the viewBox) so the set reads as its own playful thing, not stock
+    Phosphor — fixed per icon so shapes stay matchable. `LABELS`/`iconLabel()` give kid-facing names
+    for keys that don't read well alone (e.g. `icecream`→"ice cream"). The larger set is what keeps
+    each new game visually varied.
+  - `icon-svg.ts` — `iconSVG(name, color, rot)` does `.replace(/="C"/g, '="'+color+'"')`, wraps the
+    paths in `<g transform="${TWEAKS[name]}">` (the house-style tweak, in SVG user space) and applies
+    the per-cell `rot` noise as a CSS transform on the root `<svg>` so the two compose without
+    interfering. The substitution is deliberately scoped to `="C"` (not any bare `C`) because
+    uppercase `C` is also the SVG cubic-Bézier path command — replacing every `C` would corrupt path
+    data and paint blank. **Second trap:** a malformed arc (`a`/`A`) whose radius can't span its
+    endpoints can render *zero fill area* — blank even though the path "parses" (this is how `moon`
+    once broke). Verify new arc-based icons visually and run the render tests.
   - `colors.ts` — `COLORS` (`n` = display name, `v` = hex). `modes.ts` — `MODES` (easy/go/wild) +
     `WORDS`.
   - `rng.ts` — injectable `Rng` (defaults to `Math.random`); `rand`/`ri` take an `Rng` so tests are
