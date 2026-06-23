@@ -41,3 +41,15 @@ See [`.claude/CLAUDE.md`](.claude/CLAUDE.md) for the full map. In short: the gam
 live as framework-agnostic TypeScript in `src/app/core/` (so they're unit-testable
 without Angular), wrapped by a signal-based `GameStore`, rendered by small standalone
 components (`masthead`/`hud`/`targets`/`board`/`icon`/`overlay`/`float-layer`).
+
+## CAPACITOR
+
+https://capacitorjs.com/docs/getting-started
+
+https://capacitorjs.com/docs/basics/workflow
+
+https://capacitorjs.com/docs/ios
+
+`npx cap sync`
+
+`npx cap run ios`
