@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { GameStore } from '../game.store';
 import { MODES } from '../core/modes';
 import { ModeName } from '../core/models';
+import { Fireworks } from './fireworks';
 
 /**
  * The single overlay card — shows the mode-select menu before/between games and
@@ -10,9 +11,13 @@ import { ModeName } from '../core/models';
 @Component({
   selector: 'app-overlay',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [Fireworks],
   template: `
     @if (store.view() !== 'game') {
       <div class="overlay" data-testid="overlay">
+        @if (store.view() === 'end' && store.won()) {
+          <app-fireworks />
+        }
         <div class="card">
           @if (store.view() === 'menu') {
             <h2 class="head-font" [innerHTML]="menuTitle"></h2>

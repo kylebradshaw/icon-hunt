@@ -85,56 +85,12 @@ export const iconLabel = (name: string): string => LABELS[name] ?? name;
 /**
  * Per-icon "house style" transform, applied inside the SVG by `iconSVG()`.
  *
- * Each icon is flipped / skewed / tilted a little so the set reads as its own
- * playful thing rather than stock Phosphor. The transform is **fixed per icon**
- * (so a shape always looks the same and stays matchable) and centred on the
- * `0 0 256 256` viewBox; skews and tilts are pre-scaled to stay inside the box.
- * This is independent of the per-cell `rot` noise, which the engine applies on
- * top for decoys.
- *
- * Built with `c()` so every transform pivots around the icon's centre.
+ * Intentionally empty: icons render **upright, with no tilt / skew / flip**. The
+ * house style was deliberately turned off so the board reads identically on web
+ * and iOS and is easier for young players to match (no rotated look-alikes to
+ * second-guess). The map is kept as the hook to re-introduce a house style later —
+ * add a centred transform string per icon name, e.g.
+ *   star: 'translate(128 128) rotate(-18) scale(0.9) translate(-128 -128)'
+ * and it flows through `iconSVG` automatically.
  */
-const c = (ops: string): string => `translate(128 128) ${ops} translate(-128 -128)`;
-
-export const TWEAKS: Record<string, string> = {
-  // weather / sky / space
-  sun: c('rotate(15) scale(0.9)'),
-  moon: c('scale(-1 1) rotate(8)'),
-  star: c('rotate(-18) scale(0.9)'),
-  cloud: c('skewX(-12) scale(0.9)'),
-  rainbow: c('skewX(10) scale(0.92)'),
-  bolt: c('skewX(-16) scale(0.86)'),
-  snowflake: c('rotate(18) scale(0.9)'),
-  umbrella: c('skewX(12) scale(0.88)'),
-  rocket: c('rotate(-15) scale(0.86)'),
-  planet: c('scale(-1 1) rotate(-6)'),
-  // plants / outdoors
-  leaf: c('scale(-1 1)'),
-  flower: c('rotate(22) scale(0.9)'),
-  tree: c('skewX(-10) scale(0.92)'),
-  cactus: c('scale(-1 1)'),
-  acorn: c('rotate(-14) scale(0.9)'),
-  mountains: c('scale(-1 1)'),
-  // animals
-  fish: c('scale(-1 1)'),
-  bird: c('scale(-1 1) rotate(-6)'),
-  butterfly: c('skewY(-10) scale(0.92)'),
-  cat: c('skewX(8) scale(0.92)'),
-  dog: c('scale(-1 1)'),
-  rabbit: c('rotate(-10) scale(0.9)'),
-  bug: c('rotate(16) scale(0.9)'),
-  horse: c('scale(-1 1)'),
-  paw: c('rotate(20) scale(0.9)'),
-  feather: c('scale(-1 1) skewX(-8)'),
-  // treats / toys / fun
-  cherries: c('skewX(-10) scale(0.9)'),
-  carrot: c('rotate(18) scale(0.86)'),
-  icecream: c('skewX(10) scale(0.9)'),
-  cookie: c('scale(-1 1) rotate(12)'),
-  plane: c('rotate(-12) scale(0.9)'),
-  heart: c('skewX(-10) scale(0.92)'),
-  crown: c('skewX(10) scale(0.9)'),
-  gem: c('rotate(20) scale(0.86)'),
-  smiley: c('scale(-1 1) skewX(8)'),
-  balloon: c('rotate(-12) scale(0.9)'),
-};
+export const TWEAKS: Record<string, string> = {};

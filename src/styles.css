@@ -227,11 +227,23 @@ button:focus-visible,
   width: 100%;
   height: 100%;
 }
-.target .t-meta {
+/* Big remaining-count badge: how many of this icon are still left to find. */
+.target .t-count {
+  font-family: 'Baloo 2', 'Comic Sans MS', ui-rounded, system-ui, sans-serif;
+  font-size: clamp(22px, 6.5vw, 30px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  flex: none;
+  width: clamp(34px, 10vw, 44px);
+  height: clamp(34px, 10vw, 44px);
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--cta);
+  background: var(--tile);
+  border-radius: 50%;
+  box-shadow: inset 0 2px 4px var(--glow);
+  line-height: 1;
 }
 .target .t-name {
   font-family: 'Baloo 2', 'Comic Sans MS', ui-rounded, system-ui, sans-serif;
@@ -242,22 +254,15 @@ button:focus-visible,
   overflow: hidden;
   text-overflow: ellipsis;
   line-height: 1.1;
+  min-width: 0;
+  flex: 1;
 }
-.target .t-count {
-  font-size: clamp(11px, 3vw, 13px);
-  color: var(--ink-soft);
-  font-weight: 700;
+/* When the last one is found the card briefly reads as done before it swaps out. */
+.target.cleared {
+  opacity: 0.55;
 }
-.target .t-prog {
-  font-variant-numeric: tabular-nums;
+.target.cleared .t-count {
   color: var(--good-deep);
-}
-.swatch {
-  width: clamp(8px, 2.4vw, 11px);
-  height: clamp(30px, 8vw, 42px);
-  border-radius: 6px;
-  flex: none;
-  box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.4);
 }
 
 /* ---- board ---- */
@@ -285,7 +290,8 @@ button:focus-visible,
   position: relative;
   transition:
     background 0.12s,
-    transform 0.08s;
+    transform 0.08s,
+    opacity 0.45s ease;
   user-select: none;
   box-shadow: inset 0 2px 3px rgba(255, 255, 255, 0.5);
 }
@@ -306,15 +312,31 @@ app-icon svg {
     transform: translateY(-1px);
   }
 }
-.cell:active {
+.cell:not(.found):active {
   transform: scale(0.92);
 }
+/* A correct tile flips face-down on its horizontal axis (rotateX) and fades to
+   20% so it reads as solved and no longer tappable. The flipped + faded state is
+   declared here so it persists after the one-shot animation (and so reduced-motion
+   users get the end-state instantly, with no spin). */
 .cell.found {
   cursor: default;
+  pointer-events: none;
   background: var(--tile-found);
+  opacity: 0.2;
+  transform: perspective(600px) rotateX(180deg);
+  animation: flip-found 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-.cell.found app-icon {
-  opacity: 0.5;
+@keyframes flip-found {
+  0% {
+    transform: perspective(600px) scale(1) rotateX(0deg);
+  }
+  35% {
+    transform: perspective(600px) scale(1.08) rotateX(0deg);
+  }
+  100% {
+    transform: perspective(600px) scale(1) rotateX(180deg);
+  }
 }
 .cell.found::after {
   /* checkmark badge: a "done!" cue that isn't colour-only */
@@ -339,25 +361,8 @@ app-icon svg {
     transform: scale(1);
   }
 }
-.cell.hit {
-  animation: hit 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
 .cell.bad {
   animation: bad 0.4s ease;
-}
-@keyframes hit {
-  0% {
-    transform: scale(1);
-  }
-  30% {
-    transform: scale(1.32);
-  }
-  62% {
-    transform: scale(0.93);
-  }
-  100% {
-    transform: scale(1);
-  }
 }
 @keyframes bad {
   0%,
@@ -434,6 +439,7 @@ button.act.ghost:active {
 .card {
   background: var(--surface);
   border-radius: 32px;
+  position: relative; /* sit above the fireworks canvas in the win overlay */
   padding: clamp(24px, 6vw, 34px);
   max-width: 420px;
   width: 100%;

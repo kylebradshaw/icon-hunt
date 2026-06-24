@@ -56,6 +56,41 @@ describe('buildBoard', () => {
       expect(keys.has(c.target)).toBe(true);
     }
   });
+
+  // Regression: a decoy/filler must never share a target's shape+colour while
+  // carrying `target: null`. Such a tile is a visual twin of the target (rotation
+  // is cosmetic) but is unmatchable — tapping it is a MISS that never clears it,
+  // and the HUD "left" count is short of what's on the board. (Reported as: "1
+  // orange cactus left, but 2 showing; clicking one did nothing.")
+  it('never places an unmatchable twin of an active target', () => {
+    for (let seed = 0; seed < 300; seed++) {
+      for (const m of modes) {
+        const rng = mulberry32(seed);
+        const targets = seededTargets(m, rng);
+        const keys = new Set(targets.map((t) => t.key));
+        const cells = buildBoard(MODES[m], targets, rng);
+        for (const c of cells) {
+          const key = c.name + c.color.n;
+          // a cell that looks exactly like a target MUST be that live target
+          if (keys.has(key)) expect(c.target).toBe(key);
+        }
+      }
+    }
+  });
+
+  it('the on-board count of each target equals its total (HUD matches the board)', () => {
+    for (let seed = 0; seed < 300; seed++) {
+      for (const m of modes) {
+        const rng = mulberry32(seed);
+        const targets = seededTargets(m, rng);
+        const cells = buildBoard(MODES[m], targets, rng);
+        for (const t of targets) {
+          const lookAlike = cells.filter((c) => c.name + c.color.n === t.key).length;
+          expect(lookAlike).toBe(t.total);
+        }
+      }
+    }
+  });
 });
 
 describe('pickReplacement (the queue mechanic)', () => {

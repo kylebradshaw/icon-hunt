@@ -23,9 +23,9 @@ export function newTarget(used: Set<string>, rng: Rng = defaultRng): Target {
  * Build the board: the required target cells, plus decoys/fillers, then shuffled.
  *
  * Mutates each target's `total`/`found`. Decoys (probability `cfg.decoyTilt`) are
- * deliberate near-misses — wrong colour/right shape, right colour/wrong shape, or a
- * randomly rotated icon. Decoys and fillers carry `target: null`; rotation is pure
- * visual noise and never affects matching.
+ * deliberate near-misses — wrong colour/right shape, or right colour/wrong shape.
+ * Decoys and fillers carry `target: null`. Icons never tilt: `rot` is always 0
+ * (the field is kept so `iconSVG`/tests can still exercise rotation if needed).
  */
 export function buildBoard(cfg: Mode, targets: Target[], rng: Rng = defaultRng): Cell[] {
   const N = cfg.grid;
@@ -43,40 +43,42 @@ export function buildBoard(cfg: Mode, targets: Target[], rng: Rng = defaultRng):
     }
   });
 
+  // No decoy/filler may share a target's shape+colour: such a tile would be a
+  // visual twin of the target (rotation is cosmetic) yet carry `target: null`,
+  // so it's unmatchable — tapping it just misses and never clears, and the HUD
+  // count falls short of what's on the board. Reject any combo that lands on a
+  // live target key (this also subsumes the old "differ from t" guards).
+  const targetKeys = new Set(targets.map((t) => t.key));
+  const isTargetKey = (name: string, c: ColorDef): boolean => targetKeys.has(name + c.n);
+
   while (pool.length < total) {
     if (rng() < cfg.decoyTilt) {
-      // decoy: same shape wrong colour, OR same colour wrong shape, OR rotated
+      // decoy: same shape wrong colour, OR same colour wrong shape (no rotation)
       const t = rand(targets, rng);
-      const roll = rng();
-      if (roll < 0.4) {
+      if (rng() < 0.5) {
         let c: ColorDef;
+        let tries = 0;
         do {
           c = rand(COLORS, rng);
-        } while (c.n === t.color.n);
+        } while (isTargetKey(t.name, c) && ++tries < 40);
         pool.push({ name: t.name, color: c, target: null, rot: 0, done: false });
-      } else if (roll < 0.7) {
+      } else {
         let n: string;
+        let tries = 0;
         do {
           n = rand(NAMES, rng);
-        } while (n === t.name);
+        } while (isTargetKey(n, t.color) && ++tries < 40);
         pool.push({ name: n, color: t.color, target: null, rot: 0, done: false });
-      } else {
-        pool.push({
-          name: rand(NAMES, rng),
-          color: rand(COLORS, rng),
-          target: null,
-          rot: rand([0, 15, -15, 30, -30, 45], rng),
-          done: false,
-        });
       }
     } else {
-      pool.push({
-        name: rand(NAMES, rng),
-        color: rand(COLORS, rng),
-        target: null,
-        rot: 0,
-        done: false,
-      });
+      let n: string;
+      let c: ColorDef;
+      let tries = 0;
+      do {
+        n = rand(NAMES, rng);
+        c = rand(COLORS, rng);
+      } while (isTargetKey(n, c) && ++tries < 40);
+      pool.push({ name: n, color: c, target: null, rot: 0, done: false });
     }
   }
 

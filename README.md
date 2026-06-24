@@ -53,3 +53,41 @@ https://capacitorjs.com/docs/ios
 `npx cap sync`
 
 `npx cap run ios`
+
+## TESTFLIGHT
+
+Let me check what's actually set up in the project first — the path to TestFlight depends a lot on whether Capacitor and an iOS project already exist.Good — Capacitor 8 and an `ios/` project already exist. Let me read the config and iOS project details so the steps are exact.Everything's already wired for this — Capacitor 8, an `ios/` project, bundle id `cc.sdir.spotted.app`, version 1.0 (build 1). What's missing is Apple-side setup and code signing. Here's the path.
+
+**Prerequisites (one-time)**
+
+- An **Apple Developer Program** membership ($99/yr) on your Apple ID — TestFlight requires it; a free account won't do.
+- **Xcode** signed in with that Apple ID (Xcode → Settings → Accounts).
+- In **App Store Connect** (appstoreconnect.apple.com), create a new app record using the exact bundle id `cc.sdir.spotted.app`. (If the App ID isn't registered yet, Xcode's automatic signing will offer to create it, or do it under Certificates, Identifiers & Profiles.)
+
+**Each build → TestFlight**
+
+1. Build the web app and push it into the native project:
+   ```bash
+   npm run build
+   npx cap sync ios
+   npx cap open ios
+   ```
+   `sync` copies `dist/icon-hunt/browser` into the iOS app and refreshes native deps; `open` launches Xcode.
+2. In Xcode, select the **App** target → **Signing & Capabilities** → check **Automatically manage signing** and pick your **Team**. (Right now no team is set in the project — this is the step that fixes that.)
+3. Set the run destination at the top to **Any iOS Device (arm64)** — not a simulator. Archiving is disabled while a simulator is selected.
+4. **Product → Archive**. When it finishes, the Organizer opens.
+5. **Distribute App → App Store Connect → Upload**. Xcode validates and uploads.
+6. Back in App Store Connect → your app → **TestFlight** tab. After processing (a few minutes), add testers:
+   - **Internal testers** (your own team, up to 100) — available almost immediately, no review.
+   - **External testers** (up to 10,000, via a public or email link) — needs a quick Beta App Review first.
+
+**Two gotchas worth heading off**
+
+- Each upload needs a **higher build number**. Bump `CURRENT_PROJECT_VERSION` (the build, currently `1`) in Xcode before re-archiving; reusing a number gets rejected.
+- A complete **app icon set** is required or the upload can fail validation. Worth confirming `ios/App/App/Assets.xcassets/AppIcon.appiconset` is filled in before your first archive.
+
+I can't touch your Apple account, but I can smooth the repo side. Want me to:
+
+- add an `npm run ios` script that runs build + `cap sync` + `cap open` in one go,
+- check/set up the **app icon set** so the first archive doesn't bounce, or
+- wire the signing **Team ID** and an auto-incrementing build number into the project config?
