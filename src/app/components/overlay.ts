@@ -1,7 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+} from '@angular/core';
 import { GameStore } from '../game.store';
 import { MODES } from '../core/modes';
 import { ModeName } from '../core/models';
+import { isWebPlatform } from '../platform';
 import { Fireworks } from './fireworks';
 
 /**
@@ -14,7 +22,7 @@ import { Fireworks } from './fireworks';
   imports: [Fireworks],
   template: `
     @if (store.view() !== 'game') {
-      <div class="overlay" data-testid="overlay">
+      <div class="overlay" data-testid="overlay" (keydown)="onKey($event)">
         @if (store.view() === 'end' && store.won()) {
           <app-fireworks />
         }
@@ -67,6 +75,35 @@ import { Fireworks } from './fireworks';
 })
 export class Overlay {
   protected readonly store = inject(GameStore);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly web = isWebPlatform();
+
+  constructor() {
+    // When a modal opens (menu or end card), move focus to its first button so
+    // the keyboard player lands inside the dialog. Web only — see isWebPlatform.
+    effect(() => {
+      const v = this.store.view();
+      if (!this.web || v === 'game') return;
+      requestAnimationFrame(() => this.buttons()[0]?.focus());
+    });
+  }
+
+  /** All focusable buttons currently in the overlay, in DOM order. */
+  private buttons(): HTMLButtonElement[] {
+    return Array.from(this.host.nativeElement.querySelectorAll<HTMLButtonElement>('.overlay button'));
+  }
+
+  /** Trap Tab / Shift+Tab so focus cycles within the modal's buttons. */
+  protected onKey(ev: KeyboardEvent): void {
+    if (ev.key !== 'Tab') return;
+    const btns = this.buttons();
+    if (!btns.length) return;
+    const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+    let next = (ev.shiftKey ? i - 1 : i + 1) % btns.length;
+    if (next < 0) next = btns.length - 1;
+    ev.preventDefault();
+    btns[next].focus();
+  }
 
   protected readonly modes: { name: ModeName; label: string }[] = [
     { name: 'easy', label: 'Easy' },

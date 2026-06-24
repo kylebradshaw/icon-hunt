@@ -42,6 +42,10 @@ export class GameStore {
   readonly swapKey = signal<string | null>(null);
   readonly view = signal<View>('menu');
   readonly won = signal(false);
+
+  /** Bumped on every `start()` — lets the UI react to a *new game* (e.g. reset
+   * keyboard focus to the first square) without coupling to `cells` churn. */
+  readonly round = signal(0);
   readonly floats = signal<FloatText[]>([]);
 
   // --- derived HUD values (replace the old imperative updateHUD) ---
@@ -101,6 +105,7 @@ export class GameStore {
     this.swapKey.set(null);
     this.won.set(false);
     this.view.set('game');
+    this.round.update((r) => r + 1);
     this.sync();
     this.clearTimer();
     // 100ms heartbeat: sample best combo, then tick the clock (no-op in zen).

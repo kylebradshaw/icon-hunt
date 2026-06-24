@@ -42,52 +42,73 @@ live as framework-agnostic TypeScript in `src/app/core/` (so they're unit-testab
 without Angular), wrapped by a signal-based `GameStore`, rendered by small standalone
 components (`masthead`/`hud`/`targets`/`board`/`icon`/`overlay`/`float-layer`).
 
-## CAPACITOR
+## Capacitor (native iOS/Android)
 
-https://capacitorjs.com/docs/getting-started
+The same web build is wrapped natively with [Capacitor](https://capacitorjs.com).
+Config lives in `capacitor.config.ts` (app id `cc.sdir.spotted.app`, `webDir`
+`dist/icon-hunt/browser`).
 
-https://capacitorjs.com/docs/basics/workflow
+```bash
+npm run build        # produce the web assets first
+npx cap sync ios     # copy web assets into ios/ + update native deps
+npx cap run ios      # build & run on a simulator or connected device
+npx cap open ios     # open the Xcode project (ios/App)
+```
 
-https://capacitorjs.com/docs/ios
+Docs: [getting started](https://capacitorjs.com/docs/getting-started) ·
+[workflow](https://capacitorjs.com/docs/basics/workflow) ·
+[iOS](https://capacitorjs.com/docs/ios)
 
-`npx cap sync`
+## TestFlight (testing on real devices)
 
-`npx cap run ios`
+TestFlight distributes a build to other people's iPhones/iPads without publishing to
+the App Store. The native shell is already set up (Capacitor 8, an `ios/` project,
+app id `cc.sdir.spotted.app`, and a signing team configured in Xcode), so what remains
+is the Apple-side setup and archiving from Xcode.
 
-## TESTFLIGHT
+### One-time setup
 
-Let me check what's actually set up in the project first — the path to TestFlight depends a lot on whether Capacitor and an iOS project already exist.Good — Capacitor 8 and an `ios/` project already exist. Let me read the config and iOS project details so the steps are exact.Everything's already wired for this — Capacitor 8, an `ios/` project, bundle id `cc.sdir.spotted.app`, version 1.0 (build 1). What's missing is Apple-side setup and code signing. Here's the path.
+1. **Apple Developer Program** membership ($99/yr) on your Apple ID — TestFlight
+   requires a paid account; a free Apple ID won't work.
+2. Sign Xcode into that Apple ID: **Xcode → Settings → Accounts**.
+3. In [**App Store Connect**](https://appstoreconnect.apple.com), create an app record
+   using the exact bundle id **`cc.sdir.spotted.app`**. If the App ID isn't registered
+   yet, Xcode's automatic signing will offer to create it (or add it under Certificates,
+   Identifiers & Profiles).
 
-**Prerequisites (one-time)**
+### Build → upload (repeat for every new build)
 
-- An **Apple Developer Program** membership ($99/yr) on your Apple ID — TestFlight requires it; a free account won't do.
-- **Xcode** signed in with that Apple ID (Xcode → Settings → Accounts).
-- In **App Store Connect** (appstoreconnect.apple.com), create a new app record using the exact bundle id `cc.sdir.spotted.app`. (If the App ID isn't registered yet, Xcode's automatic signing will offer to create it, or do it under Certificates, Identifiers & Profiles.)
-
-**Each build → TestFlight**
-
-1. Build the web app and push it into the native project:
+1. Rebuild the web app, sync it into the native project, and open Xcode:
    ```bash
-   npm run build
-   npx cap sync ios
-   npx cap open ios
+   npm run build        # → dist/icon-hunt/browser (Capacitor's webDir)
+   npx cap sync ios     # copy web assets + refresh native deps
+   npx cap open ios     # open ios/App in Xcode
    ```
-   `sync` copies `dist/icon-hunt/browser` into the iOS app and refreshes native deps; `open` launches Xcode.
-2. In Xcode, select the **App** target → **Signing & Capabilities** → check **Automatically manage signing** and pick your **Team**. (Right now no team is set in the project — this is the step that fixes that.)
-3. Set the run destination at the top to **Any iOS Device (arm64)** — not a simulator. Archiving is disabled while a simulator is selected.
-4. **Product → Archive**. When it finishes, the Organizer opens.
-5. **Distribute App → App Store Connect → Upload**. Xcode validates and uploads.
-6. Back in App Store Connect → your app → **TestFlight** tab. After processing (a few minutes), add testers:
-   - **Internal testers** (your own team, up to 100) — available almost immediately, no review.
-   - **External testers** (up to 10,000, via a public or email link) — needs a quick Beta App Review first.
+2. In Xcode, select the **App** target → **Signing & Capabilities**: confirm
+   **Automatically manage signing** is on and your **Team** is selected.
+3. Bump the **build number** (App target → General → Identity → Build, i.e.
+   `CURRENT_PROJECT_VERSION`). Every upload needs a unique, higher build number —
+   reusing one is rejected.
+4. Set the run destination at the top to **Any iOS Device (arm64)** — archiving is
+   disabled while a simulator is selected.
+5. **Product → Archive**. When the Organizer opens, choose **Distribute App →
+   App Store Connect → Upload**.
+6. In App Store Connect → your app → **TestFlight**, wait a few minutes for the build
+   to finish processing, then add testers:
+   - **Internal testers** (your dev team, up to 100) — no review, available almost
+     immediately. Best for testing on your own devices.
+   - **External testers** (up to 10,000, via email or a public link) — requires a
+     one-time Beta App Review per version.
 
-**Two gotchas worth heading off**
+   Testers install the free **TestFlight** app from the App Store and the build shows
+   up there. Builds expire after 90 days; upload a fresh one when that happens.
 
-- Each upload needs a **higher build number**. Bump `CURRENT_PROJECT_VERSION` (the build, currently `1`) in Xcode before re-archiving; reusing a number gets rejected.
-- A complete **app icon set** is required or the upload can fail validation. Worth confirming `ios/App/App/Assets.xcassets/AppIcon.appiconset` is filled in before your first archive.
+### Gotchas
 
-I can't touch your Apple account, but I can smooth the repo side. Want me to:
-
-- add an `npm run ios` script that runs build + `cap sync` + `cap open` in one go,
-- check/set up the **app icon set** so the first archive doesn't bounce, or
-- wire the signing **Team ID** and an auto-incrementing build number into the project config?
+- **App icon required:** a complete icon set must be present or the upload fails
+  validation — confirm `ios/App/App/Assets.xcassets/AppIcon.appiconset` has the
+  1024×1024 icon before archiving.
+- **No store release needed:** TestFlight is independent of publishing. You can keep
+  uploading and testing builds indefinitely without ever submitting to the App Store.
+- **Re-sync after web changes:** always `npm run build && npx cap sync ios` before
+  archiving, or the native app ships stale web assets.

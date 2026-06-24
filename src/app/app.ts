@@ -11,7 +11,7 @@ import { GameStore } from './game.store';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Hud, Targets, Board, Overlay, FloatLayer],
   templateUrl: './app.html',
-  styleUrl: './app.css',
+  styleUrl: './app.scss',
 })
 export class App implements OnInit {
   protected readonly store = inject(GameStore);

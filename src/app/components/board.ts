@@ -1,5 +1,15 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  viewChildren,
+} from '@angular/core';
 import { GameStore } from '../game.store';
+import { isWebPlatform } from '../platform';
 import { Icon } from './icon';
 
 /**
@@ -7,6 +17,13 @@ import { Icon } from './icon';
  * for a decoy/filler) so e2e can find a guaranteed match without seeding the RNG.
  * A correct tap settles the cell into its persistent `found` state (signal-bound),
  * which pops it and fades it out (staying upright); a miss gets a one-shot `bad` shake.
+ *
+ * Keyboard play (web only — see `isWebPlatform`): the board uses a roving
+ * `tabindex` so exactly one cell is focusable at a time. Arrow keys move the
+ * focus (`focused` signal), Space/Enter taps the focused cell, and focus is
+ * re-applied to the real DOM element so the focus shadow follows along and the
+ * game is fully playable from the keyboard. Focus resets to the first square on
+ * each new game (`store.round`). On native iOS this is all inert (touch only).
  */
 @Component({
   selector: 'app-board',
@@ -14,12 +31,21 @@ import { Icon } from './icon';
   imports: [Icon],
   template: `
     <div class="board-wrap">
-      <div class="board" data-testid="board" [style.grid-template-columns]="cols()">
+      <div
+        class="board"
+        data-testid="board"
+        [style.grid-template-columns]="cols()"
+        (keydown)="onKey($event)"
+      >
         @for (cell of store.cells(); track $index) {
           <div
+            #cellEl
             class="cell"
             [class.found]="cell.done"
+            [class.kbd-focus]="kbd && $index === focused()"
             [attr.data-target]="cell.target || ''"
+            [attr.tabindex]="kbd ? ($index === focused() ? 0 : -1) : null"
+            [attr.role]="kbd ? 'button' : null"
             (click)="onTap($index, $event)"
           >
             <app-icon [name]="cell.name" [color]="cell.color.v" [rot]="cell.rot" />
@@ -38,15 +64,81 @@ export class Board {
   protected readonly store = inject(GameStore);
   protected readonly cols = computed(() => `repeat(${this.store.grid()},1fr)`);
 
+  /** Keyboard-first play is web-only; touch builds stay touch-only. */
+  protected readonly kbd = isWebPlatform();
+  /** Index of the currently focused square (roving tabindex). */
+  protected readonly focused = signal(0);
+
+  private readonly cellEls = viewChildren<ElementRef<HTMLElement>>('cellEl');
+
+  constructor() {
+    // A new game (round bump) returns focus to the first square.
+    effect(() => {
+      this.store.round();
+      this.focused.set(0);
+    });
+    // Carry real DOM focus to the focused square so the focus shadow follows and
+    // assistive tech tracks it — only while actually playing on the web.
+    effect(() => {
+      const i = this.focused();
+      if (!this.kbd || this.store.view() !== 'game') return;
+      this.cellEls()[i]?.nativeElement.focus();
+    });
+  }
+
+  protected onKey(ev: KeyboardEvent): void {
+    if (!this.kbd) return;
+    const n = this.store.grid();
+    const total = this.store.cells().length;
+    const i = this.focused();
+    let next = i;
+
+    switch (ev.key) {
+      case 'ArrowRight':
+        if (i % n !== n - 1) next = i + 1;
+        break;
+      case 'ArrowLeft':
+        if (i % n !== 0) next = i - 1;
+        break;
+      case 'ArrowDown':
+        next = i + n;
+        break;
+      case 'ArrowUp':
+        next = i - n;
+        break;
+      case ' ':
+      case 'Spacebar': // older WebKit
+      case 'Enter':
+        ev.preventDefault();
+        this.selectFocused();
+        return;
+      default:
+        return;
+    }
+    ev.preventDefault();
+    if (next >= 0 && next < total) this.focused.set(next);
+  }
+
   protected onTap(index: number, ev: Event): void {
-    const el = ev.currentTarget as HTMLElement;
+    this.applyTap(index, ev.currentTarget as HTMLElement);
+  }
+
+  /** Tap whichever square currently holds keyboard focus. */
+  private selectFocused(): void {
+    const el = this.cellEls()[this.focused()]?.nativeElement;
+    if (el) this.applyTap(this.focused(), el);
+  }
+
+  /** Shared hit/miss resolution + float, from either a click or the keyboard. */
+  private applyTap(index: number, el: HTMLElement): void {
+    this.focused.set(index); // carry focus to the last-touched square
     const r = el.getBoundingClientRect();
     const cx = r.left + r.width / 2;
     const cy = r.top + r.height / 2;
 
     const res = this.store.tap(index);
     if (res.kind === 'hit') {
-      // the pop + fade is driven by the reactive `.found` class (see styles.css)
+      // the pop + fade is driven by the reactive `.found` class (see styles.scss)
       this.store.float(cx, cy, `<b>${res.word}</b>+${res.points}`, 'var(--good-deep)');
     } else if (res.kind === 'miss') {
       el.classList.add('bad');

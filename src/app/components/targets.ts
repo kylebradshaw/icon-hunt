@@ -17,7 +17,6 @@ import { Icon } from './icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   template: `
-    <div class="targets-label head-font">Find these!</div>
     <div class="targets" data-testid="targets">
       @for (t of store.targets(); track t.key) {
         <div

@@ -61,9 +61,12 @@ signal-based store projects that state into the UI, and small standalone compone
   `targets`, `board`, `icon`, `overlay` (menu + end card), `float-layer`. `IconComponent` renders
   the templated SVG via `DomSanitizer.bypassSecurityTrustHtml` (safe: content is from the fixed
   `ICONS` map with a controlled colour/rotation) so the `transform:rotate` style survives.
-- `src/styles.css` — the ported Claymorphism theme (bright candy palette, chunky rounded panels,
+- `src/styles.scss` — the ported Claymorphism theme (bright candy palette, chunky rounded panels,
   `:root` variables). Honours `prefers-reduced-motion` since reading a screen in a moving car can
-  cause nausea. Icons are sized by targeting `app-icon` per context.
+  cause nausea. Icons are sized by targeting `app-icon` per context. **Styles are authored in SCSS**
+  (global `styles.scss` + component `styleUrl`/inline `styles:`, with `inlineStyleLanguage: scss`)
+  and compiled to CSS by the Angular build; runtime theming still uses CSS custom properties (`var()`),
+  not Sass variables.
 
 ### Game rules (unchanged from the original)
 
