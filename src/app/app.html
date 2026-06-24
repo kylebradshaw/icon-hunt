@@ -18,3 +18,15 @@
 
 <app-overlay />
 <app-float-layer />
+
+<!-- Web/PWA only: native iOS is locked to portrait (Info.plist). Touch devices in
+     short landscape get a friendly nudge instead of a squished board. -->
+<div class="rotate-hint" aria-hidden="true">
+  <div class="rotate-hint__card head-font">
+    <svg viewBox="0 0 24 24" width="48" height="48" aria-hidden="true">
+      <rect x="7" y="2" width="10" height="20" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.6" />
+      <path d="M3 9a9 9 0 0 1 6-3.5M21 15a9 9 0 0 1-6 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+    </svg>
+    <div>Turn your device upright to play <b>SPOTTED!</b></div>
+  </div>
+</div>
