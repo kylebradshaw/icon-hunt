@@ -315,27 +315,27 @@ app-icon svg {
 .cell:not(.found):active {
   transform: scale(0.92);
 }
-/* A correct tile flips face-down on its horizontal axis (rotateX) and fades to
-   20% so it reads as solved and no longer tappable. The flipped + faded state is
+/* A correct tile pops, then fades to 20% so it reads as solved and no longer
+   tappable — the icon stays upright (no vertical flip). The faded end-state is
    declared here so it persists after the one-shot animation (and so reduced-motion
-   users get the end-state instantly, with no spin). */
+   users get the end-state instantly, with no animation). */
 .cell.found {
   cursor: default;
   pointer-events: none;
   background: var(--tile-found);
   opacity: 0.2;
-  transform: perspective(600px) rotateX(180deg);
-  animation: flip-found 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transform: scale(0.94);
+  animation: solve-found 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
 }
-@keyframes flip-found {
+@keyframes solve-found {
   0% {
-    transform: perspective(600px) scale(1) rotateX(0deg);
+    transform: scale(1);
   }
-  35% {
-    transform: perspective(600px) scale(1.08) rotateX(0deg);
+  40% {
+    transform: scale(1.1);
   }
   100% {
-    transform: perspective(600px) scale(1) rotateX(180deg);
+    transform: scale(0.94);
   }
 }
 .cell.found::after {
@@ -425,6 +425,10 @@ button.act.ghost:active {
 }
 
 /* ---- overlay / menu / end card ---- */
+/* The overlay mounts via @if, so it would otherwise pop in instantly. Fade the
+   backdrop and spring the card up so modals animate into existence. Both use
+   `both` fill so reduced-motion users (global rule zeroes the duration) still
+   land on the visible end-state with no flash. */
 .overlay {
   position: fixed;
   inset: 0;
@@ -435,11 +439,33 @@ button.act.ghost:active {
   padding: 20px;
   z-index: 50;
   backdrop-filter: blur(4px);
+  animation: overlay-in 0.22s ease both;
+}
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+    backdrop-filter: blur(0);
+  }
+  to {
+    opacity: 1;
+    backdrop-filter: blur(4px);
+  }
+}
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.92);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 .card {
   background: var(--surface);
   border-radius: 32px;
   position: relative; /* sit above the fireworks canvas in the win overlay */
+  animation: card-in 0.34s cubic-bezier(0.34, 1.56, 0.64, 1) both;
   padding: clamp(24px, 6vw, 34px);
   max-width: 420px;
   width: 100%;

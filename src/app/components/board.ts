@@ -6,7 +6,7 @@ import { Icon } from './icon';
  * The tappable grid. Each cell keeps its winning key in `data-target` (or empty
  * for a decoy/filler) so e2e can find a guaranteed match without seeding the RNG.
  * A correct tap settles the cell into its persistent `found` state (signal-bound),
- * which flips it face-down and fades it out; a miss gets a one-shot `bad` shake.
+ * which pops it and fades it out (staying upright); a miss gets a one-shot `bad` shake.
  */
 @Component({
   selector: 'app-board',
@@ -46,7 +46,7 @@ export class Board {
 
     const res = this.store.tap(index);
     if (res.kind === 'hit') {
-      // the flip + fade is driven by the reactive `.found` class (see styles.css)
+      // the pop + fade is driven by the reactive `.found` class (see styles.css)
       this.store.float(cx, cy, `<b>${res.word}</b>+${res.points}`, 'var(--good-deep)');
     } else if (res.kind === 'miss') {
       el.classList.add('bad');
