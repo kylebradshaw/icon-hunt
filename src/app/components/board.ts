@@ -34,7 +34,7 @@ import { Icon } from './icon';
       <div
         class="board"
         data-testid="board"
-        [style.grid-template-columns]="cols()"
+        [style.grid-template]="gridTemplate()"
         (keydown)="onKey($event)"
       >
         @for (cell of store.cells(); track $index) {
@@ -62,7 +62,12 @@ import { Icon } from './icon';
 })
 export class Board {
   protected readonly store = inject(GameStore);
-  protected readonly cols = computed(() => `repeat(${this.store.grid()},1fr)`);
+  /** Square grid: N×N tracks of `minmax(0,1fr)` so cells shrink to fit instead of
+   *  forcing the board wider/taller than the screen. */
+  protected readonly gridTemplate = computed(() => {
+    const n = this.store.grid();
+    return `repeat(${n}, minmax(0, 1fr)) / repeat(${n}, minmax(0, 1fr))`;
+  });
 
   /** Keyboard-first play is web-only; touch builds stay touch-only. */
   protected readonly kbd = isWebPlatform();
