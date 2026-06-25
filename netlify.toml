@@ -1,0 +1,26 @@
+[build]
+  command = "npm run build"
+  publish = "dist/icon-hunt/browser"
+
+[build.environment]
+  # Angular 21 requires Node ^20.19 || ^22.12 || ^24; Netlify's default image
+  # ships an older Node, so pin an LTS the toolchain supports.
+  NODE_VERSION = "22"
+
+# SPA fallback: let the Angular router handle deep links / refreshes.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Hashed build artefacts (outputHashing: "all") are content-addressed, so they
+# can be cached forever. index.html stays uncached by Netlify's default rules.
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/*.css"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
