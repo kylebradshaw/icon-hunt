@@ -44,8 +44,14 @@ body {
   font-family: 'Comic Neue', 'Comic Sans MS', ui-rounded, 'Segoe UI', system-ui, sans-serif;
   display: flex;
   justify-content: center;
-  /* vertical padding halved — keep the comfortable side margins */
-  padding: clamp(5px, 1.5vw, 10px) clamp(10px, 3vw, 20px);
+  /* Respect each device's safe area (status bar, notch, Dynamic Island, home
+     indicator, landscape side-notches) so content never underlaps the system UI.
+     `viewport-fit=cover` (index.html) exposes these insets; `max()` keeps at least
+     the base padding on devices that report 0. */
+  padding-top: max(clamp(5px, 1.5vw, 10px), env(safe-area-inset-top));
+  padding-right: max(clamp(10px, 3vw, 20px), env(safe-area-inset-right));
+  padding-bottom: max(clamp(5px, 1.5vw, 10px), env(safe-area-inset-bottom));
+  padding-left: max(clamp(10px, 3vw, 20px), env(safe-area-inset-left));
   overflow-x: hidden;
 }
 .head-font {
