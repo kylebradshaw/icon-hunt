@@ -1,0 +1,16 @@
+{
+  "name": "SPOTTED! — road-trip icon hunt",
+  "short_name": "SPOTTED",
+  "description": "A kid-friendly road-trip game: find the matching icon in the grid.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#dff3ff",
+  "theme_color": "#dff3ff",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192", "purpose": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512", "purpose": "maskable" }
+  ]
+}
