@@ -24,3 +24,10 @@
   for = "/*.css"
   [headers.values]
     Cache-Control = "public, max-age=31536000, immutable"
+
+# Serve the manifest with the correct MIME (Netlify defaults it to
+# application/octet-stream, which Lighthouse/Chrome PWA checks reject).
+[[headers]]
+  for = "/manifest.webmanifest"
+  [headers.values]
+    Content-Type = "application/manifest+json"
