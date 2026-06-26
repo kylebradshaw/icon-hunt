@@ -1,5 +1,4 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { iconLabel } from '../core/icons';
 import { GameStore } from '../game.store';
 import { Icon } from './icon';
 
@@ -22,14 +21,12 @@ import { Icon } from './icon';
         <div
           class="target"
           [class.swap]="t.key === store.swapKey()"
-          [class.cleared]="t.total - t.found <= 0"
           [attr.data-key]="t.key"
         >
+          <div class="ticon"><app-icon [name]="t.name" [color]="t.color.v" /></div>
           <div class="t-count" data-testid="t-remaining" aria-label="left to find">
             {{ t.total - t.found }}
           </div>
-          <div class="ticon"><app-icon [name]="t.name" [color]="t.color.v" /></div>
-          <div class="t-name">{{ t.color.n }} {{ label(t.name) }}</div>
         </div>
       }
     </div>
@@ -42,5 +39,4 @@ import { Icon } from './icon';
 })
 export class Targets {
   protected readonly store = inject(GameStore);
-  protected readonly label = iconLabel;
 }

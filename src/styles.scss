@@ -148,36 +148,74 @@ button:focus-visible,
 .wordmark .bang {
   color: var(--good);
 }
-.tag {
-  font-family: 'Baloo 2', 'Comic Sans MS', ui-rounded, system-ui, sans-serif;
-  font-weight: 700;
-  font-size: clamp(11px, 3vw, 14px);
-  letter-spacing: 0.06em;
-  color: var(--pop);
+/* Score / streak / best chips — sit top-right in the masthead where the old tag
+   pill was. `flex-wrap` lets them drop below the wordmark on very narrow screens. */
+.topstats {
+  display: flex;
+  gap: clamp(5px, 1.6vw, 10px);
+  align-items: stretch;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   background: var(--surface);
-  border-radius: 999px;
-  padding: 7px 14px;
-  box-shadow: 0 4px 0 var(--shadow-soft);
+  border-radius: 16px;
+  padding: clamp(4px, 1.2vw, 7px) clamp(8px, 2.2vw, 14px);
+  min-width: clamp(46px, 13vw, 74px);
+  box-shadow:
+    0 5px 0 var(--shadow-soft),
+    inset 0 2px 4px var(--glow);
+}
+.chip .chip-lbl {
+  font-family: 'Baloo 2', 'Comic Sans MS', ui-rounded, system-ui, sans-serif;
+  font-size: clamp(9px, 2.4vw, 11px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  line-height: 1.2;
+}
+.chip .chip-val {
+  font-family: 'Baloo 2', 'Comic Sans MS', ui-rounded, system-ui, sans-serif;
+  font-size: clamp(18px, 5vw, 24px);
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.chip.combo .chip-val {
+  color: var(--cta);
+}
+.chip.combo.flat .chip-val {
+  color: var(--ink-soft);
+  opacity: 0.5;
+}
+.chip.best .chip-val {
+  color: var(--good);
 }
 
-/* ---- HUD ---- */
+/* ---- HUD (full-width time bar) ---- */
 .hud {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: clamp(6px, 1.8vw, 12px);
-  align-items: stretch;
   min-width: 0;
 }
 .meter {
   background: var(--surface);
   border-radius: var(--radius);
-  padding: clamp(5px, 1.4vw, 8px) clamp(9px, 2.4vw, 18px);
+  padding: clamp(6px, 1.6vw, 9px) clamp(14px, 3.2vw, 22px);
   position: relative;
   overflow: hidden;
   min-width: 0;
   box-shadow:
     0 6px 0 var(--shadow-soft),
     inset 0 2px 4px var(--glow);
+}
+/* Time meter spans the full width; its bar runs the whole bottom edge. */
+.meter.time {
+  display: flex;
+  align-items: baseline;
+  gap: clamp(8px, 2.2vw, 12px);
 }
 .meter .lbl {
   font-family: 'Baloo 2', 'Comic Sans MS', ui-rounded, system-ui, sans-serif;
@@ -197,26 +235,12 @@ button:focus-visible,
   position: absolute;
   left: 0;
   bottom: 0;
-  height: 6px;
+  height: 7px;
   background: var(--good);
   width: 100%;
   transition:
     width 0.25s linear,
     background 0.3s;
-}
-.stat {
-  min-width: clamp(44px, 12vw, 76px);
-  text-align: center;
-}
-.stat.time {
-  text-align: left;
-}
-.combo .val {
-  color: var(--cta);
-}
-.combo.flat .val {
-  color: var(--ink-soft);
-  opacity: 0.5;
 }
 
 /* ---- targets (the "find these!" cards) ---- */
@@ -233,7 +257,8 @@ button:focus-visible,
   padding: clamp(7px, 2vw, 14px);
   display: flex;
   align-items: center;
-  gap: clamp(6px, 1.8vw, 12px);
+  justify-content: center;
+  gap: clamp(8px, 2.4vw, 14px);
   position: relative;
   border: 3px solid var(--tint);
   box-shadow:
@@ -257,8 +282,8 @@ button:focus-visible,
   }
 }
 .target .ticon {
-  width: clamp(30px, 9vw, 48px);
-  height: clamp(30px, 9vw, 48px);
+  width: clamp(34px, 10vw, 52px);
+  height: clamp(34px, 10vw, 52px);
   flex: none;
   background: var(--tile);
   border-radius: 14px;
@@ -287,36 +312,16 @@ button:focus-visible,
   box-shadow: inset 0 2px 4px var(--glow);
   line-height: 1;
 }
-.target .t-name {
-  font-family: 'Baloo 2', 'Comic Sans MS', ui-rounded, system-ui, sans-serif;
-  font-size: clamp(13px, 3.4vw, 16px);
-  font-weight: 700;
-  text-transform: capitalize;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  line-height: 1.1;
-  min-width: 0;
-  flex: 1;
-}
-/* When the last one is found the card briefly reads as done before it swaps out. */
-.target.cleared {
-  opacity: 0.55;
-}
-.target.cleared .t-count {
-  color: var(--good-deep);
-}
-
 /* ---- board ---- */
 .board-wrap {
-  /* take the leftover vertical space and centre the square board within it, so
-     the board scales down to fit short screens (e.g. iPhone SE) instead of
+  /* take the leftover vertical space; the grid inside fills it edge-to-edge so the
+     rows of icons span the whole panel — no dead band above the first row or below
+     the last. `min-*: 0` lets the grid shrink to fit short screens instead of
      overflowing. */
   flex: 1 1 0;
   min-height: 0;
+  min-width: 0;
   display: flex;
-  align-items: center;
-  justify-content: center;
   background: var(--surface);
   border-radius: 28px;
   padding: clamp(8px, 2.6vw, 14px);
@@ -325,14 +330,16 @@ button:focus-visible,
     inset 0 3px 6px var(--glow);
 }
 .board {
+  flex: 1 1 auto;
   display: grid;
-  /* grid-template (rows + cols, minmax(0,1fr)) is set inline per mode so columns
-     can shrink below their content and never force horizontal overflow. */
+  /* grid-template (rows + cols, minmax(0,1fr)) is set inline per mode so the tracks
+     can shrink below their content and never force overflow. The grid fills the
+     padded panel in both axes; cells are sized by the tracks (so they may be
+     slightly taller than wide) and each icon stays centred + square inside. */
   gap: clamp(4px, 1.2vw, 7px);
-  aspect-ratio: 1;
   width: 100%;
-  max-width: 100%;
-  max-height: 100%; /* clamp by height → board becomes the largest fitting square */
+  min-width: 0;
+  min-height: 0;
 }
 .cell {
   display: flex;

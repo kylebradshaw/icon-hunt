@@ -1,7 +1,20 @@
 <div class="frame">
   <header class="masthead">
     <h1 class="wordmark">SPO<span>TT</span>ED<span class="bang">!</span></h1>
-    <div class="tag">Icon Hunt</div>
+    <div class="topstats">
+      <div class="chip">
+        <span class="chip-lbl">score</span>
+        <span class="chip-val" data-testid="score">{{ store.score() }}</span>
+      </div>
+      <div class="chip combo" [class.flat]="store.comboFlat()">
+        <span class="chip-lbl">streak</span>
+        <span class="chip-val" data-testid="streak">{{ store.comboLabel() }}</span>
+      </div>
+      <div class="chip best">
+        <span class="chip-lbl">best</span>
+        <span class="chip-val" data-testid="top-score">{{ store.topScore() }}</span>
+      </div>
+    </div>
   </header>
 
   <app-hud />

@@ -1,28 +1,21 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { GameStore } from '../game.store';
 
-/** Time / score / streak meters, driven entirely by store signals. */
+/** Full-width time meter, driven entirely by store signals. (Score/streak live in
+ *  the masthead now.) */
 @Component({
   selector: 'app-hud',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="hud">
-      <div class="meter stat time">
-        <div class="lbl">time</div>
-        <div class="val" data-testid="time">{{ store.timeLabel() }}</div>
+      <div class="meter time">
+        <span class="lbl">time</span>
+        <span class="val" data-testid="time">{{ store.timeLabel() }}</span>
         <div
           class="timebar"
           [style.width.%]="store.timebarWidth()"
           [style.background]="store.timebarColor()"
         ></div>
-      </div>
-      <div class="meter stat">
-        <div class="lbl">score</div>
-        <div class="val" data-testid="score">{{ store.score() }}</div>
-      </div>
-      <div class="meter stat combo" [class.flat]="store.comboFlat()">
-        <div class="lbl">streak</div>
-        <div class="val" data-testid="streak">{{ store.comboLabel() }}</div>
       </div>
     </div>
   `,

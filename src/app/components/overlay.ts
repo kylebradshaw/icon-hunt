@@ -54,7 +54,7 @@ import { Fireworks } from './fireworks';
             <div class="row">
               <div>spotted<b>{{ store.spotted() }}</b></div>
               <div>best streak<b>×{{ store.bestCombo() }}</b></div>
-              <div>game<b style="font-size:18px">{{ store.modeLabel() }}</b></div>
+              <div>game<b>{{ store.modeLabel() }}</b></div>
             </div>
             <p>
               {{

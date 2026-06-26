@@ -31,6 +31,9 @@ export class GameStore {
   readonly cells = signal<Cell[]>([]);
   readonly targets = signal<Target[]>([]);
   readonly score = signal(0);
+  /** Highest score reached this session — survives every new game and `showMenu`,
+   *  only resetting when the app is reloaded (this is a root singleton). */
+  readonly topScore = signal(0);
   readonly combo = signal(0);
   readonly time = signal(0);
   readonly running = signal(false);
@@ -171,6 +174,9 @@ export class GameStore {
     this.cells.set([...st.cells]);
     this.targets.set([...st.targets]);
     this.score.set(st.score);
+    // Track the running session high; score only ever climbs within a game, so the
+    // max here is the peak. Equal values won't notify (signal === equality).
+    this.topScore.update((t) => Math.max(t, st.score));
     this.combo.set(st.combo);
     this.time.set(st.time);
     this.running.set(st.running);
