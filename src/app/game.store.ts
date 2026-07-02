@@ -1,20 +1,25 @@
 import { computed, Injectable, signal } from '@angular/core';
 import { buildBoard, newTarget } from './core/board';
-import { checkWin, resolveTap, TapResult } from './core/engine';
+import { resolveTap, TapResult } from './core/engine';
 import { MODES } from './core/modes';
 import { Cell, GameState, ModeName, Target } from './core/models';
 
-/** A transient rising "+pts / oops!" label. */
+/** A transient rising "+pts / oops! / LEVEL UP" label. */
 export interface FloatText {
   id: number;
   x: number;
   y: number;
   html: string;
   color: string;
+  /** Extra class for special floats (e.g. the big centred level-up banner). */
+  cls?: string;
 }
 
 /** Which overlay (if any) is showing. */
 export type View = 'menu' | 'game' | 'end';
+
+/** Why the run ended: the clock hit zero, or the kid tapped "I'm done!". */
+export type EndReason = 'time' | 'done';
 
 /**
  * Signal-backed game store. The pure engine (`core/`) owns all rules and mutates a
@@ -41,10 +46,18 @@ export class GameStore {
   readonly modeName = signal<ModeName>('easy');
   readonly chosenMode = signal<ModeName>('easy');
 
+  /** Current level in the run (1-indexed). */
+  readonly level = signal(1);
+  /** Highest level reached this session — survives new games, like `topScore`. */
+  readonly topLevel = signal(1);
+  /** Bumped on every level-up so the board can play its one-shot "level up" pulse. */
+  readonly levelUpTick = signal(0);
+
   /** Key of the target most recently swapped in, to trigger its `.swap` pop. */
   readonly swapKey = signal<string | null>(null);
   readonly view = signal<View>('menu');
-  readonly won = signal(false);
+  /** How the last run ended — picks the end card's title. */
+  readonly endReason = signal<EndReason>('time');
 
   /** Bumped on every `start()` — lets the UI react to a *new game* (e.g. reset
    * keyboard focus to the first square) without coupling to `cells` churn. */
@@ -58,6 +71,7 @@ export class GameStore {
   readonly comboFlat = computed(() => this.combo() < 2);
   readonly comboLabel = computed(() => '×' + (this.combo() || 1));
   readonly timeLabel = computed(() => (this.isZen() ? '∞' : String(Math.ceil(this.time()))));
+  readonly levelLabel = computed(() => String(this.level()));
   readonly timebarWidth = computed(() => {
     if (this.isZen()) return 100;
     const startTime = MODES[this.modeName()].time;
@@ -67,7 +81,6 @@ export class GameStore {
     const t = this.time();
     return t < 8 ? 'var(--soft)' : t < 15 ? 'var(--warn)' : 'var(--good)';
   });
-  readonly spotted = computed(() => this.cells().filter((c) => c.done).length);
   readonly modeLabel = computed(() => MODES[this.modeName()].label);
 
   /** Column count for the current mode (the board is `cols` wide). */
@@ -88,6 +101,15 @@ export class GameStore {
     this.panelW = width;
     this.panelH = height;
     this.panelGap = gap;
+    // If the panel resizes mid-run (e.g. a browser window drag on the web build),
+    // re-measure the fit-to-height row count so the *next* level fills the new box.
+    // The current board keeps its shape (its tracks are minmax(0,1fr) and still fit);
+    // only the next level-up rebuild adopts the new count — responsive, no reflow jump.
+    if (this.state) {
+      const rows = this.fitRows(this.cols());
+      this.state.rows = rows;
+      this.rows.set(rows);
+    }
   }
 
   /**
@@ -107,7 +129,7 @@ export class GameStore {
     return Math.max(cols, Math.min(square, Math.max(cols, maxRows)));
   }
 
-  /** Show the mode-select menu (first load and "New game"). */
+  /** Show the mode-select menu (first load and the end card's "Change game"). */
   showMenu(): void {
     if (this.state) this.state.running = false;
     this.clearTimer();
@@ -142,11 +164,15 @@ export class GameStore {
       running: true,
       targets,
       cells,
+      level: 1,
+      cleared: 0,
+      bestLevel: 1,
+      rows,
     };
     this.modeName.set(mode);
     this.chosenMode.set(mode);
     this.swapKey.set(null);
-    this.won.set(false);
+    this.level.set(1);
     this.view.set('game');
     this.round.update((r) => r + 1);
     this.sync();
@@ -165,9 +191,16 @@ export class GameStore {
     if (!st) return { kind: 'ignored', cellIndex: index };
     const res = resolveTap(st, index);
     if (res.kind === 'hit') {
-      if (res.swapKey !== undefined) this.swapKey.set(res.swapKey);
+      if (res.leveledUp) {
+        // Whole board just refreshed into the next level: clear any stale swap pop,
+        // announce it, and let the board pulse.
+        this.swapKey.set(null);
+        this.levelUpTick.update((n) => n + 1);
+        this.celebrateLevel(res.level ?? st.level, res.timeBonus ?? 0);
+      } else if (res.swapKey !== undefined) {
+        this.swapKey.set(res.swapKey);
+      }
       this.sync();
-      if (checkWin(st)) this.endGame(true);
     } else if (res.kind === 'miss') {
       this.sync();
     }
@@ -175,20 +208,34 @@ export class GameStore {
   }
 
   /** Spawn a transient float label at screen coords; it self-removes after 1s. */
-  float(x: number, y: number, html: string, color: string): void {
+  float(x: number, y: number, html: string, color: string, cls?: string): void {
     const id = ++this.floatId;
-    this.floats.update((list) => [...list, { id, x, y: y - 12, html, color }]);
+    this.floats.update((list) => [...list, { id, x, y: y - 12, html, color, cls }]);
     setTimeout(() => {
       this.floats.update((list) => list.filter((f) => f.id !== id));
     }, 1000);
   }
 
-  endGame(won: boolean): void {
+  /** Big centred "LEVEL n!" banner (+ time bonus in timed modes) on a level-up. */
+  private celebrateLevel(level: number, bonus: number): void {
+    if (typeof window === 'undefined') return;
+    const x = window.innerWidth / 2;
+    const y = window.innerHeight * 0.4;
+    const bonusLine = bonus > 0 ? `<span class="lvl-bonus">+${bonus}s</span>` : '';
+    this.float(x, y, `<b>LEVEL ${level}!</b>${bonusLine}`, 'var(--pop)', 'level');
+  }
+
+  /**
+   * End the run and show the celebratory end card. `'time'` is the clock running
+   * out; `'done'` is the kid choosing to stop ("I'm done!") — the only way a zen
+   * run ends, since it has no clock. Both are wins; only the card title differs.
+   */
+  endGame(reason: EndReason = 'time'): void {
     const st = this.state;
     if (st) st.running = false;
     this.clearTimer();
     this.running.set(false);
-    this.won.set(won);
+    this.endReason.set(reason);
     this.view.set('end');
   }
 
@@ -201,7 +248,7 @@ export class GameStore {
     if (st.time <= 0) {
       st.time = 0;
       this.sync();
-      this.endGame(false);
+      this.endGame();
       return;
     }
     this.sync();
@@ -221,6 +268,8 @@ export class GameStore {
     this.time.set(st.time);
     this.running.set(st.running);
     this.bestCombo.set(st.bestCombo);
+    this.level.set(st.level);
+    this.topLevel.update((l) => Math.max(l, st.bestLevel));
   }
 
   private clearTimer(): void {

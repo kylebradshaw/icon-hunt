@@ -211,11 +211,19 @@ button:focus-visible,
     0 6px 0 var(--shadow-soft),
     inset 0 2px 4px var(--glow);
 }
-/* Time meter spans the full width; its bar runs the whole bottom edge. */
+/* The meter spans the full width; its bar runs the whole bottom edge. LEVEL sits on
+   the left as the run's headline number, the clock on the right. */
 .meter.time {
   display: flex;
   align-items: baseline;
-  gap: clamp(8px, 2.2vw, 12px);
+  justify-content: space-between;
+  gap: clamp(10px, 3vw, 18px);
+}
+.meter .gauge {
+  display: flex;
+  align-items: baseline;
+  gap: clamp(6px, 1.8vw, 10px);
+  min-width: 0;
 }
 .meter .lbl {
   font-family: 'Baloo 2', 'Comic Sans MS', ui-rounded, system-ui, sans-serif;
@@ -230,6 +238,10 @@ button:focus-visible,
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
+}
+/* LEVEL is the star of the run — give it the primary purple so it reads first. */
+.meter .gauge.level .val {
+  color: var(--pop);
 }
 .timebar {
   position: absolute;
@@ -335,6 +347,33 @@ button:focus-visible,
   box-shadow:
     0 12px 0 var(--shadow-soft),
     inset 0 3px 6px var(--glow);
+}
+/* One-shot "level up!" pulse: the whole board springs a touch and flushes mint as a
+   fresh, gently-harder board settles in. Reduced-motion zeroes the duration (global
+   rule), so a carsick kid just sees the new board with no lurch. */
+.board-wrap.levelup {
+  animation: levelup 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes levelup {
+  0% {
+    transform: scale(1);
+    box-shadow:
+      0 12px 0 var(--shadow-soft),
+      inset 0 3px 6px var(--glow);
+  }
+  40% {
+    transform: scale(1.02);
+    box-shadow:
+      0 16px 0 var(--good-deep),
+      inset 0 0 0 3px var(--good),
+      inset 0 3px 6px var(--glow);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow:
+      0 12px 0 var(--shadow-soft),
+      inset 0 3px 6px var(--glow);
+  }
 }
 .board {
   flex: 1 1 auto;
@@ -479,7 +518,7 @@ app-icon svg {
   font-weight: 700;
 }
 /* On short screens (e.g. iPhone SE) reclaim vertical space: drop the hint (it
-   repeats the menu instructions) and centre the New game button. */
+   repeats the menu instructions) and centre the "I'm done!" button. */
 @media (max-height: 740px) {
   .hint {
     display: none;
@@ -601,12 +640,22 @@ button.act:focus,
 }
 .card .big {
   font-family: 'Baloo 2', 'Comic Sans MS', ui-rounded, system-ui, sans-serif;
-  font-size: clamp(48px, 15vw, 66px);
+  font-size: clamp(44px, 13vw, 62px);
   font-weight: 800;
   color: var(--cta);
   font-variant-numeric: tabular-nums;
   line-height: 1;
   text-shadow: 0 4px 0 var(--shadow-soft);
+  text-wrap: balance;
+}
+/* "you reached" lead-in above the big level number on the end card. */
+.card .end-kicker {
+  margin: 0.35em 0 -0.15em;
+  font-size: clamp(11px, 3vw, 13px);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  font-weight: 800;
 }
 .card .row {
   display: flex;
@@ -687,6 +736,49 @@ button.act:focus,
 .float b {
   display: block;
   font-size: 1.3em;
+}
+/* The big centred level-up banner: a bold pop that holds a beat, then floats off.
+   Hidden under reduced-motion by the global `.float { display:none }` rule — the
+   HUD level number and the fresh board carry the meaning without a moving screen. */
+.float.level {
+  font-size: clamp(20px, 6vw, 30px);
+  z-index: 61;
+  animation: level-pop 1.05s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+.float.level b {
+  font-size: clamp(40px, 13vw, 74px);
+  color: var(--pop);
+  letter-spacing: -0.02em;
+  text-shadow:
+    0 4px 0 var(--shadow-soft),
+    0 1px 0 var(--glow);
+}
+.float.level .lvl-bonus {
+  display: block;
+  margin-top: 0.12em;
+  color: var(--good-deep);
+  font-size: clamp(18px, 5vw, 26px);
+}
+@keyframes level-pop {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.5);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.12);
+  }
+  30% {
+    transform: translate(-50%, 0) scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(-50%, -6px) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -22px) scale(1);
+  }
 }
 @keyframes rise {
   0% {

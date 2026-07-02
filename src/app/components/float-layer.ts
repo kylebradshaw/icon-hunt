@@ -9,6 +9,7 @@ import { GameStore } from '../game.store';
     @for (f of store.floats(); track f.id) {
       <div
         class="float"
+        [class.level]="f.cls === 'level'"
         [style.left.px]="f.x"
         [style.top.px]="f.y"
         [style.color]="f.color"

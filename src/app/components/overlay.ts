@@ -13,8 +13,10 @@ import { isWebPlatform } from '../platform';
 import { Fireworks } from './fireworks';
 
 /**
- * The single overlay card — shows the mode-select menu before/between games and
- * the win/lose end card after one. Visible whenever the view isn't `game`.
+ * The single overlay card — shows the mode-select menu before/between games and a
+ * celebratory "how far you got" end card when the run ends: the clock running out
+ * ("GREAT RUN!") or the kid tapping "I'm done!" ("ALL DONE!" — the only way a zen
+ * run ends, since it has no clock). Visible whenever the view isn't `game`.
  */
 @Component({
   selector: 'app-overlay',
@@ -23,7 +25,7 @@ import { Fireworks } from './fireworks';
   template: `
     @if (store.view() !== 'game') {
       <div class="overlay" data-testid="overlay" (keydown)="onKey($event)">
-        @if (store.view() === 'end' && store.won()) {
+        @if (store.view() === 'end') {
           <app-fireworks />
         }
         <div class="card">
@@ -31,7 +33,8 @@ import { Fireworks } from './fireworks';
             <h2 class="head-font" [innerHTML]="menuTitle"></h2>
             <p>
               Look at the cards up top, then tap every matching icon on the big board. Watch out —
-              some look <em>almost</em> right!
+              some look <em>almost</em> right! Clear a few to <b>level up</b> — each level gets a
+              little trickier.
             </p>
             <div class="modes">
               @for (m of modes; track m.name) {
@@ -49,18 +52,19 @@ import { Fireworks } from './fireworks';
               Let's play!
             </button>
           } @else {
-            <h2 class="head-font" [innerHTML]="store.won() ? wonTitle : lostTitle"></h2>
-            <div class="big">{{ store.score() }}</div>
+            <h2 class="head-font" [innerHTML]="endTitle()"></h2>
+            <p class="end-kicker">you reached</p>
+            <div class="big" data-testid="end-level">Level {{ store.level() }}</div>
             <div class="row">
-              <div>spotted<b>{{ store.spotted() }}</b></div>
+              <div>score<b>{{ store.score() }}</b></div>
               <div>best streak<b>×{{ store.bestCombo() }}</b></div>
-              <div>game<b>{{ store.modeLabel() }}</b></div>
+              <div>best level<b>{{ store.topLevel() }}</b></div>
             </div>
             <p>
               {{
-                store.won()
-                  ? 'You found every single one — amazing spotting!'
-                  : 'So close! Tap play and try again.'
+                store.level() >= store.topLevel()
+                  ? 'A new best — amazing spotting!'
+                  : 'Great spotting! Can you get even further?'
               }}
             </p>
             <div class="end-actions">
@@ -114,6 +118,8 @@ export class Overlay {
   protected readonly desc = computed(() => MODES[this.store.chosenMode()].desc);
 
   protected readonly menuTitle = 'SPO<span>TT</span>ED!';
-  protected readonly wonTitle = 'YOU DID <span>IT!</span>';
-  protected readonly lostTitle = 'TIME<span>’S</span> UP!';
+  /** "ALL DONE!" answers the kid's "I'm done!"; a clock-out stays "GREAT RUN!". */
+  protected readonly endTitle = computed(() =>
+    this.store.endReason() === 'done' ? 'ALL <span>DONE!</span>' : 'GREAT <span>RUN!</span>',
+  );
 }

@@ -27,6 +27,13 @@ export interface Mode {
   addRange: [number, number];
   /** Probability a filler tile is built as a deliberate near-miss decoy. */
   decoyTilt: number;
+  /**
+   * Target-groups a player must fully clear to finish one level and advance. Kept
+   * small so little kids get a "LEVEL UP!" beat often. See `configForLevel`.
+   */
+  goal: number;
+  /** Seconds granted on a level-up (timed modes only). Gentle reward, not survival. */
+  levelBonus: number;
   /** Easy is "zen": no clock, no time penalties (a carsick kid can stop anytime). */
   zen?: boolean;
   label: string;
@@ -70,4 +77,16 @@ export interface GameState {
   running: boolean;
   targets: Target[];
   cells: Cell[];
+  /** Current level (1-indexed). Drives the gentle per-level difficulty ramp. */
+  level: number;
+  /** Target-groups cleared so far in the current level; hits `cfg.goal` → level up. */
+  cleared: number;
+  /** Highest level reached this run (== level, but kept explicit for the end card). */
+  bestLevel: number;
+  /**
+   * Row count of the board in play. Chosen by the store from the measured panel so
+   * tall screens fill with square-ish tiles; kept in state so the pure engine can
+   * rebuild a same-shaped board on level-up without touching the DOM.
+   */
+  rows: number;
 }

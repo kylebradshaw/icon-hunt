@@ -23,9 +23,15 @@
 
   <div class="controls">
     <p class="hint">
-      Tap the icons that match the cards up top. Every match you find adds more time!
+      Tap the icons that match the cards up top. Clear a few to <b>level up</b> — it gets a little
+      trickier each time!
     </p>
-    <button class="act ghost" data-testid="new-game" (click)="store.showMenu()">New game</button>
+    <!-- The one mid-run exit. Ends through the end card (never a silent dump to the
+         menu) so every run — zen especially, which has no clock — gets its celebration.
+         "Play again" / "Change game" on the card cover the old "New game" paths. -->
+    <button class="act ghost" data-testid="finish" (click)="store.endGame('done')">
+      I'm done!
+    </button>
   </div>
 </div>
 

@@ -33,7 +33,7 @@ import { Icon } from './icon';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [Icon],
   template: `
-    <div class="board-wrap">
+    <div class="board-wrap" [class.levelup]="leveling()">
       <div
         #boardEl
         class="board"
@@ -80,6 +80,9 @@ export class Board {
   protected readonly kbd = isWebPlatform();
   /** Index of the currently focused square (roving tabindex). */
   protected readonly focused = signal(0);
+  /** True for the ~0.6s the board plays its one-shot "level up" pulse. */
+  protected readonly leveling = signal(false);
+  private levelTimer: ReturnType<typeof setTimeout> | null = null;
 
   private readonly cellEls = viewChildren<ElementRef<HTMLElement>>('cellEl');
   private readonly boardEl = viewChild<ElementRef<HTMLElement>>('boardEl');
@@ -113,6 +116,21 @@ export class Board {
       const i = this.focused();
       if (!this.kbd || this.store.view() !== 'game') return;
       this.cellEls()[i]?.nativeElement.focus();
+    });
+
+    // Play the board's one-shot "level up" pulse whenever the store bumps its tick.
+    // Skip the initial value so a fresh game doesn't pulse before the first level.
+    let prevTick = this.store.levelUpTick();
+    effect(() => {
+      const tick = this.store.levelUpTick();
+      if (tick === prevTick) return;
+      prevTick = tick;
+      if (this.levelTimer) clearTimeout(this.levelTimer);
+      this.leveling.set(true);
+      this.levelTimer = setTimeout(() => this.leveling.set(false), 620);
+    });
+    destroyRef.onDestroy(() => {
+      if (this.levelTimer) clearTimeout(this.levelTimer);
     });
   }
 
