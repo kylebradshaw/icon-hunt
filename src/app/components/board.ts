@@ -1,11 +1,14 @@
 import {
+  afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   effect,
   inject,
   signal,
+  viewChild,
   viewChildren,
 } from '@angular/core';
 import { GameStore } from '../game.store';
@@ -32,6 +35,7 @@ import { Icon } from './icon';
   template: `
     <div class="board-wrap">
       <div
+        #boardEl
         class="board"
         data-testid="board"
         [style.grid-template]="gridTemplate()"
@@ -62,11 +66,14 @@ import { Icon } from './icon';
 })
 export class Board {
   protected readonly store = inject(GameStore);
-  /** Square grid: N×N tracks of `minmax(0,1fr)` so cells shrink to fit instead of
-   *  forcing the board wider/taller than the screen. */
+  /** `rows × cols` tracks of `minmax(0,1fr)` so cells shrink to fit instead of
+   *  forcing the board wider/taller than the screen. Columns come from the mode;
+   *  rows are the fit-to-height count the store chose for this game (a tall screen
+   *  gets extra rows). `rows` is 0 before the first game — fall back to a square. */
   protected readonly gridTemplate = computed(() => {
-    const n = this.store.grid();
-    return `repeat(${n}, minmax(0, 1fr)) / repeat(${n}, minmax(0, 1fr))`;
+    const cols = this.store.cols();
+    const rows = this.store.rows() || cols;
+    return `repeat(${rows}, minmax(0, 1fr)) / repeat(${cols}, minmax(0, 1fr))`;
   });
 
   /** Keyboard-first play is web-only; touch builds stay touch-only. */
@@ -75,8 +82,26 @@ export class Board {
   protected readonly focused = signal(0);
 
   private readonly cellEls = viewChildren<ElementRef<HTMLElement>>('cellEl');
+  private readonly boardEl = viewChild<ElementRef<HTMLElement>>('boardEl');
 
   constructor() {
+    // Report the grid's usable box + gap to the store whenever layout changes, so
+    // the next new game can pick a row count that fills the panel with square-ish
+    // tiles. Portrait is enforced, so this mostly fires once at startup per device.
+    const destroyRef = inject(DestroyRef);
+    afterNextRender(() => {
+      const el = this.boardEl()?.nativeElement;
+      if (!el || typeof ResizeObserver === 'undefined') return;
+      const report = (): void => {
+        const g = parseFloat(getComputedStyle(el).columnGap) || 0;
+        this.store.setPanel(el.clientWidth, el.clientHeight, g);
+      };
+      report();
+      const ro = new ResizeObserver(report);
+      ro.observe(el);
+      destroyRef.onDestroy(() => ro.disconnect());
+    });
+
     // A new game (round bump) returns focus to the first square.
     effect(() => {
       this.store.round();
@@ -93,7 +118,7 @@ export class Board {
 
   protected onKey(ev: KeyboardEvent): void {
     if (!this.kbd) return;
-    const n = this.store.grid();
+    const n = this.store.cols();
     const total = this.store.cells().length;
     const i = this.focused();
     let next = i;

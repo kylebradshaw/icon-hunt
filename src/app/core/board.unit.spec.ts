@@ -32,6 +32,24 @@ describe('buildBoard', () => {
     });
   }
 
+  it('respects an explicit row count: produces cols×rows cells (tall screens get more tiles)', () => {
+    // A tall device asks for more rows than columns; the pool must fill exactly and
+    // still never place an unmatchable twin of a target.
+    for (const m of modes) {
+      const cols = MODES[m].grid;
+      for (const rows of [cols, cols + 2, cols + 4]) {
+        const rng = mulberry32(5);
+        const targets = seededTargets(m, rng);
+        const keys = new Set(targets.map((t) => t.key));
+        const cells = buildBoard(MODES[m], targets, rng, rows);
+        expect(cells.length).toBe(cols * rows);
+        for (const c of cells) {
+          if (keys.has(c.name + c.color.n)) expect(c.target).toBe(c.name + c.color.n);
+        }
+      }
+    }
+  });
+
   it('places exactly t.total cells per target, each the right shape+colour', () => {
     const rng = mulberry32(7);
     const targets = seededTargets('go', rng);

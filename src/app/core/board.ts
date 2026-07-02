@@ -22,14 +22,25 @@ export function newTarget(used: Set<string>, rng: Rng = defaultRng): Target {
 /**
  * Build the board: the required target cells, plus decoys/fillers, then shuffled.
  *
+ * `cfg.grid` is the column count. `rows` (default `cfg.grid`, i.e. a square board)
+ * lets a tall screen request extra rows of tiles so the grid fills the panel with
+ * real icons instead of a dead band — the extra cells are just more decoys/fillers,
+ * which the queue mechanic (`pickReplacement`) can later promote. The count floor
+ * stays `cols × cols`, so the pool is always large enough to hold every target cell.
+ *
  * Mutates each target's `total`/`found`. Decoys (probability `cfg.decoyTilt`) are
  * deliberate near-misses — wrong colour/right shape, or right colour/wrong shape.
  * Decoys and fillers carry `target: null`. Icons never tilt: `rot` is always 0
  * (the field is kept so `iconSVG`/tests can still exercise rotation if needed).
  */
-export function buildBoard(cfg: Mode, targets: Target[], rng: Rng = defaultRng): Cell[] {
-  const N = cfg.grid;
-  const total = N * N;
+export function buildBoard(
+  cfg: Mode,
+  targets: Target[],
+  rng: Rng = defaultRng,
+  rows: number = cfg.grid,
+): Cell[] {
+  const cols = cfg.grid;
+  const total = cols * rows;
 
   targets.forEach((t) => {
     t.total = ri(cfg.addRange[0] + 1, cfg.addRange[1] + 2, rng);

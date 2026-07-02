@@ -69,7 +69,43 @@ export class GameStore {
   });
   readonly spotted = computed(() => this.cells().filter((c) => c.done).length);
   readonly modeLabel = computed(() => MODES[this.modeName()].label);
-  readonly grid = computed(() => MODES[this.modeName()].grid);
+
+  /** Column count for the current mode (the board is `cols` wide). */
+  readonly cols = computed(() => MODES[this.modeName()].grid);
+  /** Row count of the board actually in play. Fixed for the life of a game (set by
+   *  `start()`); a tall screen gets more rows than `cols` so the grid fills the
+   *  panel with real tiles. Defaults to a square until the first game builds. */
+  readonly rows = signal(0);
+
+  /** Last-measured usable grid area (px) and gap, reported by the board component's
+   *  ResizeObserver. `start()` reads these to pick a fit-to-square row count. */
+  private panelW = 0;
+  private panelH = 0;
+  private panelGap = 6;
+
+  /** Board component reports the grid's content box + gap whenever layout changes. */
+  setPanel(width: number, height: number, gap: number): void {
+    this.panelW = width;
+    this.panelH = height;
+    this.panelGap = gap;
+  }
+
+  /**
+   * How many rows to build for a `cols`-wide board so cells stay ~square and fill
+   * the measured panel height. Floors at `cols` (never fewer than the old square —
+   * keeps the pool big enough for every target) and caps so cells never fall below
+   * a comfortable tap size. Falls back to a square if the panel isn't measured yet.
+   */
+  private fitRows(cols: number): number {
+    const { panelW: w, panelH: h, panelGap: g } = this;
+    if (w <= 0 || h <= 0) return cols;
+    const cellW = (w - (cols - 1) * g) / cols;
+    if (cellW <= 0) return cols;
+    const square = Math.round((h + g) / (cellW + g));
+    const MIN_CELL = 40; // don't shrink tap targets below this to squeeze in a row
+    const maxRows = Math.floor((h + g) / (MIN_CELL + g));
+    return Math.max(cols, Math.min(square, Math.max(cols, maxRows)));
+  }
 
   /** Show the mode-select menu (first load and "New game"). */
   showMenu(): void {
@@ -90,7 +126,11 @@ export class GameStore {
     const used = new Set<string>();
     const targets: Target[] = [];
     for (let i = 0; i < cfg.targets; i++) targets.push(newTarget(used));
-    const cells = buildBoard(cfg, targets);
+    // Pick a fit-to-height row count now and keep it for the whole game so the grid
+    // template (see board component) and the cell pool always agree on the shape.
+    const rows = this.fitRows(cfg.grid);
+    const cells = buildBoard(cfg, targets, undefined, rows);
+    this.rows.set(rows);
     this.state = {
       cfg,
       modeName: mode,

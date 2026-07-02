@@ -248,6 +248,13 @@ button:focus-visible,
   display: flex;
   gap: clamp(6px, 1.8vw, 12px);
   min-width: 0;
+  /* Reserve one card's height even when empty (the menu/end views have no target
+     cards). The board component measures the leftover panel to choose a fit-to-height
+     row count; if this row collapsed on the menu, that measurement would be a whole
+     card taller than the in-game panel and the grid would build one row too many
+     (cells would come out noticeably wider than tall). The reserve is exactly a
+     card's box height: ticon + vertical padding + border. */
+  min-height: calc(clamp(34px, 10vw, 52px) + clamp(14px, 4vw, 28px) + 6px);
 }
 .target {
   flex: 1;

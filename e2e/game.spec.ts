@@ -69,16 +69,27 @@ test('a non-matching tile is a MISS: the streak resets', async ({ page }) => {
 test('clearing every matching tile wins the game', async ({ page }) => {
   await startGame(page, 'easy');
 
-  // Keep clicking any live target cell until none remain. The set grows and shrinks
-  // as the queue mechanic promotes fresh target groups, so loop on a live re-query.
+  // Clear every live target cell. The set grows and shrinks as the queue mechanic
+  // promotes fresh groups, and zoneless CD applies `.found`/`data-target` a tick
+  // after each tap — so an *empty* query mid-run means "let the DOM catch up", never
+  // "already won". Wait for the board to actually render its live cells first, then
+  // loop until the win card appears (not merely until the live set momentarily reads
+  // zero, which on a cold board can happen before the first cell has rendered).
   const live = page.locator('.cell[data-target]:not([data-target=""]):not(.found)');
+  const winCard = page.getByRole('heading', { name: /YOU DID IT/i });
+  await expect(live.first()).toBeVisible();
+
   for (let i = 0; i < 400; i++) {
-    if ((await live.count()) === 0) break;
+    if (await winCard.isVisible()) break;
+    if ((await live.count()) === 0) {
+      await page.waitForTimeout(20); // CD catching up between a clear and a promotion
+      continue;
+    }
     await live.first().click();
     await page.waitForTimeout(15); // let zoneless CD apply `.found` before re-querying
   }
 
-  await expect(page.getByRole('heading', { name: /YOU DID IT/i })).toBeVisible();
+  await expect(winCard).toBeVisible();
   await expect(page.getByRole('button', { name: 'Play again' })).toBeVisible();
 });
 
