@@ -195,6 +195,24 @@ button:focus-visible,
 .chip.best .chip-val {
   color: var(--good);
 }
+/* Sound on/off — a tappable chip so a grown-up can silence the beeps mid-run. */
+button.chip.mute {
+  border: 0;
+  cursor: pointer;
+  min-width: clamp(38px, 9vw, 52px);
+  color: var(--ink-soft);
+  font: inherit;
+}
+button.chip.mute:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 3px 0 var(--shadow-soft),
+    inset 0 2px 4px var(--glow);
+}
+button.chip.mute.off {
+  color: var(--soft);
+  opacity: 0.75;
+}
 
 /* ---- HUD (full-width time bar) ---- */
 .hud {

@@ -19,7 +19,7 @@ export default defineConfig({
         test: {
           name: 'unit',
           environment: 'node',
-          include: ['src/app/core/**/*.unit.spec.ts'],
+          include: ['src/**/*.unit.spec.ts'],
         },
       },
       {

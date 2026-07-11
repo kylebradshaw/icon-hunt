@@ -14,6 +14,28 @@
         <span class="chip-lbl">best</span>
         <span class="chip-val" data-testid="top-score">{{ store.topScore() }}</span>
       </div>
+      <!-- Parent-facing sound toggle; state persists across sessions. -->
+      <button
+        class="chip mute"
+        type="button"
+        data-testid="mute"
+        [class.off]="sound.muted()"
+        [attr.aria-pressed]="sound.muted()"
+        [attr.aria-label]="sound.muted() ? 'Turn sounds on' : 'Turn sounds off'"
+        (click)="sound.toggleMuted()"
+      >
+        @if (sound.muted()) {
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+            <path d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        } @else {
+          <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+            <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" />
+            <path d="M16 8.6a5 5 0 0 1 0 6.8M18.8 6a9 9 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" />
+          </svg>
+        }
+      </button>
     </div>
   </header>
 

@@ -5,6 +5,7 @@ import { Hud } from './components/hud';
 import { Overlay } from './components/overlay';
 import { Targets } from './components/targets';
 import { GameStore } from './game.store';
+import { SoundService } from './sound.service';
 
 @Component({
   selector: 'app-root',
@@ -15,6 +16,7 @@ import { GameStore } from './game.store';
 })
 export class App implements OnInit {
   protected readonly store = inject(GameStore);
+  protected readonly sound = inject(SoundService);
 
   ngOnInit(): void {
     this.store.showMenu();

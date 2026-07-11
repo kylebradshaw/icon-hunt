@@ -1,8 +1,9 @@
-import { computed, Injectable, signal } from '@angular/core';
+import { computed, inject, Injectable, signal } from '@angular/core';
 import { buildBoard, newTarget } from './core/board';
 import { resolveTap, TapResult } from './core/engine';
 import { MODES } from './core/modes';
 import { Cell, GameState, ModeName, Target } from './core/models';
+import { SoundService } from './sound.service';
 
 /** A transient rising "+pts / oops! / LEVEL UP" label. */
 export interface FloatText {
@@ -28,6 +29,7 @@ export type EndReason = 'time' | 'done';
  */
 @Injectable({ providedIn: 'root' })
 export class GameStore {
+  private readonly sound = inject(SoundService);
   private state: GameState | null = null;
   private timer: ReturnType<typeof setInterval> | null = null;
   private floatId = 0;
@@ -175,6 +177,9 @@ export class GameStore {
     this.level.set(1);
     this.view.set('game');
     this.round.update((r) => r + 1);
+    // `start()` always runs inside a tap on the start button — the one guaranteed
+    // user gesture — so unlock audio here for later timer-driven sounds (times-up).
+    this.sound.unlock();
     this.sync();
     this.clearTimer();
     // 100ms heartbeat: sample best combo, then tick the clock (no-op in zen).
@@ -194,14 +199,18 @@ export class GameStore {
       if (res.leveledUp) {
         // Whole board just refreshed into the next level: clear any stale swap pop,
         // announce it, and let the board pulse.
+        this.sound.cheer();
         this.swapKey.set(null);
         this.levelUpTick.update((n) => n + 1);
         this.celebrateLevel(res.level ?? st.level, res.timeBonus ?? 0);
-      } else if (res.swapKey !== undefined) {
-        this.swapKey.set(res.swapKey);
+      } else {
+        // Streak-aware pop: resolveTap already bumped the combo for this hit.
+        this.sound.pop(st.combo);
+        if (res.swapKey !== undefined) this.swapKey.set(res.swapKey);
       }
       this.sync();
     } else if (res.kind === 'miss') {
+      this.sound.buzz();
       this.sync();
     }
     return res;
@@ -233,6 +242,10 @@ export class GameStore {
   endGame(reason: EndReason = 'time'): void {
     const st = this.state;
     if (st) st.running = false;
+    // The clock beating us gets the gentle sad slide; choosing "I'm done!" is a
+    // win on the kid's own terms and keeps the celebration sound.
+    if (reason === 'time') this.sound.sad();
+    else this.sound.cheer();
     this.clearTimer();
     this.running.set(false);
     this.endReason.set(reason);
