@@ -32,15 +32,21 @@
 	<array>
 		<string>armv7</string>
 	</array>
+	<!-- SPOTTED is portrait-locked by design (the web build shows a rotate hint in
+	     landscape). App Store validation (error 90474) requires either all four
+	     orientations for iPad multitasking or this explicit full-screen opt-out;
+	     we opt out and keep the portrait lock. iPad also allows upside-down
+	     portrait, since iPads have no notch and rotate freely. -->
+	<key>UIRequiresFullScreen</key>
+	<true/>
 	<key>UISupportedInterfaceOrientations</key>
 	<array>
 		<string>UIInterfaceOrientationPortrait</string>
 	</array>
 	<key>UISupportedInterfaceOrientations~ipad</key>
 	<array>
-		<string>UIInterfaceOrientationLandscapeLeft</string>
-		<string>UIInterfaceOrientationLandscapeRight</string>
 		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
