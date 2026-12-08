@@ -1,3 +1,4 @@
+.claude/worktrees
 # Angular specific
 /dist/
 /out-tsc/
